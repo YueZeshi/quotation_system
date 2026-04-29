@@ -202,3 +202,46 @@ def list_suppliers(session):
 
 def list_routes(session):
     return session.query(Route).order_by(Route.route_code).all()
+
+
+# ========== 删除操作 ==========
+
+def delete_quotation(session, qid):
+    """删除单条询价记录"""
+    obj = session.query(Quotation).filter_by(id=qid).first()
+    if obj:
+        session.delete(obj)
+        return True
+    return False
+
+
+def delete_route(session, rid):
+    """删除路线（级联删除其关联的 Quotation）"""
+    obj = session.query(Route).filter_by(id=rid).first()
+    if obj:
+        session.delete(obj)  # cascade="all, delete-orphan" handles quotations
+        return True
+    return False
+
+
+def delete_customer(session, cid):
+    """删除客户（级联删除其关联的 Quotation）"""
+    obj = session.query(Customer).filter_by(id=cid).first()
+    if obj:
+        session.delete(obj)
+        return True
+    return False
+
+
+def delete_supplier(session, sid):
+    """删除供应商（级联删除其关联的 Quotation）"""
+    obj = session.query(Supplier).filter_by(id=sid).first()
+    if obj:
+        session.delete(obj)
+        return True
+    return False
+
+
+def clear_table(session, model):
+    """清空整张表"""
+    session.query(model).delete()

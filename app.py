@@ -22,6 +22,7 @@ from database import (
     create_tables, get_session, add_quotation,
     query_all_quotations, query_by_customer, query_by_route,
     list_customers, list_suppliers, list_routes,
+    delete_quotation, delete_route, delete_customer, delete_supplier, clear_table,
     Quotation, Route, Customer, Supplier,
 )
 from route_engine import parse_route, estimate_distance_only
@@ -83,12 +84,13 @@ def render_quote_detail(q, session):
 st.title("🚚 物流询价记录系统")
 st.caption(f"LLM: {DEEPSEEK_MODEL} | 数据库: SQLite")
 
-tab1, tab2, tab3, tab4, tab5 = st.tabs([
+tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
     "📝 智能录入",
     "✍️ 手动录入",
     "📋 记录列表",
     "🗺️ 路线解析",
     "📊 数据分析",
+    "⚙️ 数据管理",
 ])
 
 
@@ -458,6 +460,103 @@ with tab5:
                     st.info("暂无数据")
     finally:
         session.close()
+
+
+# ===================== Tab 6: 数据管理 =====================
+with tab6:
+    st.subheader("⚙️ 数据管理 — 查看/删除数据库记录")
+    st.caption("⚠️ 删除操作不可恢复，请谨慎操作")
+
+    session_mgr = get_session()
+    try:
+        # 统计概览
+        col_m1, col_m2, col_m3, col_m4 = st.columns(4)
+        with col_m1:
+            st.metric("📋 询价记录", session_mgr.query(Quotation).count())
+        with col_m2:
+            st.metric("🛣️ 路线", session_mgr.query(Route).count())
+        with col_m3:
+            st.metric("👤 客户", session_mgr.query(Customer).count())
+        with col_m4:
+            st.metric("🚛 供应商", session_mgr.query(Supplier).count())
+
+        # --- 询价记录 ---
+        with st.expander("📋 询价记录 (Quotation)", expanded=False):
+            quotations = session_mgr.query(Quotation).order_by(Quotation.created_at.desc()).limit(200).all()
+            if quotations:
+                for q in quotations:
+                    route = session_mgr.query(Route).filter_by(id=q.route_id).first()
+                    customer = session_mgr.query(Customer).filter_by(id=q.customer_id).first()
+                    supplier = session_mgr.query(Supplier).filter_by(id=q.supplier_id).first()
+                    col_q1, col_q2 = st.columns([8, 1])
+                    with col_q1:
+                        st.write(f"#{q.id} | 💰{q.price} {q.currency} | 👤{customer.name if customer else '?'} | 🚛{supplier.name if supplier else '?'} | 🛣️{route.route_code if route else '?'} | {q.created_at}")
+                    with col_q2:
+                        if st.button("🗑️", key=f"del_q_{q.id}", help="删除此记录"):
+                            delete_quotation(session_mgr, q.id)
+                            session_mgr.commit()
+                            st.success(f"已删除记录 #{q.id}")
+                            st.rerun()
+                if len(quotations) >= 200:
+                    st.caption("(仅显示最近200条)")
+            else:
+                st.info("暂无记录")
+
+        # --- 路线 ---
+        with st.expander("🛣️ 路线 (Route)", expanded=False):
+            routes = list_routes(session_mgr)
+            if routes:
+                for r in routes:
+                    q_count = session_mgr.query(Quotation).filter_by(route_id=r.id).count()
+                    col_r1, col_r2 = st.columns([8, 1])
+                    with col_r1:
+                        st.write(f"#{r.id} | {r.route_code} | {r.estimated_distance_km:.1f}km | 关联 {q_count} 条记录")
+                    with col_r2:
+                        if st.button("🗑️", key=f"del_r_{r.id}", help=f"删除路线及其 {q_count} 条关联记录"):
+                            delete_route(session_mgr, r.id)
+                            session_mgr.commit()
+                            st.success(f"已删除路线 #{r.id} 及关联记录")
+                            st.rerun()
+            else:
+                st.info("暂无路线")
+
+        # --- 客户 ---
+        with st.expander("👤 客户 (Customer)", expanded=False):
+            customers = list_customers(session_mgr)
+            if customers:
+                for c in customers:
+                    q_count = session_mgr.query(Quotation).filter_by(customer_id=c.id).count()
+                    col_c1, col_c2 = st.columns([8, 1])
+                    with col_c1:
+                        st.write(f"#{c.id} | {c.name} | 关联 {q_count} 条记录")
+                    with col_c2:
+                        if st.button("🗑️", key=f"del_c_{c.id}", help=f"删除客户及其 {q_count} 条关联记录"):
+                            delete_customer(session_mgr, c.id)
+                            session_mgr.commit()
+                            st.success(f"已删除客户 '{c.name}' 及关联记录")
+                            st.rerun()
+            else:
+                st.info("暂无客户")
+
+        # --- 供应商 ---
+        with st.expander("🚛 供应商 (Supplier)", expanded=False):
+            suppliers = list_suppliers(session_mgr)
+            if suppliers:
+                for s in suppliers:
+                    q_count = session_mgr.query(Quotation).filter_by(supplier_id=s.id).count()
+                    col_s1, col_s2 = st.columns([8, 1])
+                    with col_s1:
+                        st.write(f"#{s.id} | {s.name} | 关联 {q_count} 条记录")
+                    with col_s2:
+                        if st.button("🗑️", key=f"del_s_{s.id}", help=f"删除供应商及其 {q_count} 条关联记录"):
+                            delete_supplier(session_mgr, s.id)
+                            session_mgr.commit()
+                            st.success(f"已删除供应商 '{s.name}' 及关联记录")
+                            st.rerun()
+            else:
+                st.info("暂无供应商")
+    finally:
+        session_mgr.close()
 
 
 # ===================== 侧边栏信息 =====================
