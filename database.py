@@ -141,6 +141,14 @@ class QuotationBackup(Base):
 
 def create_tables():
     Base.metadata.create_all(engine)
+    # 迁移：为已有数据库添加 extracted_json 列
+    from sqlalchemy import inspect
+    inspector = inspect(engine)
+    cols = [c['name'] for c in inspector.get_columns('quotations')]
+    if 'extracted_json' not in cols:
+        with engine.connect() as conn:
+            conn.exec_driver_sql("ALTER TABLE quotations ADD COLUMN extracted_json TEXT")
+            conn.commit()
 
 
 # ========== CRUD ==========
