@@ -155,24 +155,24 @@ with tab1:
 
             # ===== 可编辑表单（替换原先的 st.json） =====
             with st.form("edit_extracted_form"):
-                f_customer = st.text_input(t("customer"), value=ed.get("customer", ""))
-                f_route = st.text_input(t("route"), value=ed.get("route_code", ""), help=t("route_format_hint"))
-                f_supplier = st.text_input(t("supplier"), value=ed.get("supplier", ""))
+                f_customer = st.text_input(t("customer"), value=ed.get("customer") or "")
+                f_route = st.text_input(t("route"), value=ed.get("route_code") or "", help=t("route_format_hint"))
+                f_supplier = st.text_input(t("supplier"), value=ed.get("supplier") or "")
                 c1, c2, c3 = st.columns(3)
                 with c1:
                     f_price = st.number_input(t("price"), value=float(ed["price"]) if ed.get("price") else 0.0, min_value=0.0, format="%.2f")
                 with c2:
                     f_currency = st.selectbox(t("currency"), ["EUR", "USD", "CNY", "GBP", "JPY", "HKD", "SGD", "AUD", "CAD", "CHF", "NOK", "SEK"], index=0 if not ed.get("currency") else ["EUR", "USD", "CNY", "GBP", "JPY", "HKD", "SGD", "AUD", "CAD", "CHF", "NOK", "SEK"].index(ed["currency"]) if ed["currency"] in ["EUR", "USD", "CNY", "GBP", "JPY", "HKD", "SGD", "AUD", "CAD", "CHF", "NOK", "SEK"] else 0)
                 with c3:
-                    f_unit = st.text_input(t("unit"), value=ed.get("price_unit", ""))
+                    f_unit = st.text_input(t("unit"), value=ed.get("price_unit") or "")
                 f_valid = st.date_input(t("validity"), value=datetime.strptime(ed["valid_date"], "%Y-%m-%d").date() if ed.get("valid_date") else date.today())
-                f_notes = st.text_area(t("remarks"), value=ed.get("notes", ""))
+                f_notes = st.text_area(t("remarks"), value=ed.get("notes") or "")
 
                 # 保存按钮
                 saved = st.form_submit_button(t("confirm_save"), type="primary", disabled=not f_route.strip())
 
             # 路线距离预览
-            route_code = f_route if saved else ed.get("route_code", "")
+            route_code = f_route if saved else (ed.get("route_code") or "")
             if route_code:
                 with st.expander(t("route_distance_preview")):
                     r = parse_route(route_code)
