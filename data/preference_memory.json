@@ -5,13 +5,19 @@
       "examples": []
     },
     "route_code": {
-      "count": 1,
+      "count": 2,
       "examples": [
         {
           "from": "",
           "to": "FR-BE",
           "raw_snippet": "  Network URL: http://10.136.113.135:8501",
           "ts": "2026-05-01T18:38:59.075211"
+        },
+        {
+          "from": "",
+          "to": "Fr-Be-fr",
+          "raw_snippet": "你好",
+          "ts": "2026-05-01T18:49:12.946391"
         }
       ]
     },
@@ -32,13 +38,19 @@
       "examples": []
     },
     "valid_date": {
-      "count": 1,
+      "count": 2,
       "examples": [
         {
           "from": "",
           "to": "2026-05-02",
           "raw_snippet": "  Network URL: http://10.136.113.135:8501",
           "ts": "2026-05-01T18:38:59.082208"
+        },
+        {
+          "from": "",
+          "to": "2026-05-02",
+          "raw_snippet": "你好",
+          "ts": "2026-05-01T18:49:12.960825"
         }
       ]
     },
@@ -95,7 +107,55 @@
       "from": "Network URL: http://10.136.113.135:8501",
       "to": "Network URL: http://10.136.113.135:8501",
       "ts": "2026-05-01T18:38:59.083209"
+    },
+    {
+      "field": "customer",
+      "from": "未知客户",
+      "to": "未知客户",
+      "ts": "2026-05-01T18:49:12.944373"
+    },
+    {
+      "field": "route_code",
+      "from": "",
+      "to": "Fr-Be-fr",
+      "ts": "2026-05-01T18:49:12.946391"
+    },
+    {
+      "field": "supplier",
+      "from": "未知供应商",
+      "to": "未知供应商",
+      "ts": "2026-05-01T18:49:12.949392"
+    },
+    {
+      "field": "price",
+      "from": "",
+      "to": "",
+      "ts": "2026-05-01T18:49:12.952391"
+    },
+    {
+      "field": "currency",
+      "from": "EUR",
+      "to": "EUR",
+      "ts": "2026-05-01T18:49:12.955502"
+    },
+    {
+      "field": "price_unit",
+      "from": "per shipment",
+      "to": "per shipment",
+      "ts": "2026-05-01T18:49:12.958682"
+    },
+    {
+      "field": "valid_date",
+      "from": "",
+      "to": "2026-05-02",
+      "ts": "2026-05-01T18:49:12.960825"
+    },
+    {
+      "field": "notes",
+      "from": "用户仅打招呼，未提供询价信息",
+      "to": "用户仅打招呼，未提供询价信息",
+      "ts": "2026-05-01T18:49:12.962831"
     }
   ],
-  "total_edits": 8
+  "total_edits": 16
 }

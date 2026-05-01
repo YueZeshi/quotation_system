@@ -267,17 +267,21 @@ with tab2:
         customer_input = st.text_input(t("new_customer_name"), key="man_cust_name") if customer_sel == t("new_option") else customer_sel
 
         route_input = st.text_input(t("route_code"), placeholder="ROT--BE2030--FR95500--ROT", key="man_route")
-        if route_input:
-            with st.spinner("..."):
-                _, dist_info = estimate_distance_only(route_input)
-            if _:
-                st.info(t("estimated_distance", km=_, info=dist_info))
-                st.session_state["man_route_km"] = _
-            else:
-                st.warning(f"⚠️ {dist_info}")
-                st.session_state["man_route_km"] = None
+        if route_input and len(route_input) >= 8:
+            # 仅在路线代码变化且足够长时才调API，避免每按键一次就卡死
+            if st.session_state.get("man_last_route") != route_input:
+                st.session_state["man_last_route"] = route_input
+                with st.spinner("..."):
+                    _, dist_info = estimate_distance_only(route_input)
+                if _:
+                    st.info(t("estimated_distance", km=_, info=dist_info))
+                    st.session_state["man_route_km"] = _
+                else:
+                    st.warning(f"⚠️ {dist_info}")
+                    st.session_state["man_route_km"] = None
         else:
             st.session_state["man_route_km"] = None
+            st.session_state["man_last_route"] = ""
 
     with col_form2:
         supplier_options = [t("new_option")] + [s.name for s in list_suppliers(get_session())]
