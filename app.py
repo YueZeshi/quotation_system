@@ -120,9 +120,15 @@ with tab1:
 
         if st.button(t("smart_extract"), type="primary", disabled=not text_input.strip()):
             with st.spinner(t("extracting_with_llm")):
-                # 从数据库获取历史修正作为 few-shot 示例
-                examples = get_fewshot_examples()
-                # 构建用户偏好提示
+                # 从数据库获取历史修正作为 few-shot 示例（空库时返回 []）
+                sess_fs = get_session()
+                try:
+                    examples = get_fewshot_examples(sess_fs)
+                except Exception:
+                    examples = []
+                finally:
+                    sess_fs.close()
+                # 构建用户偏好提示（无记录时返回空字符串）
                 pref_prompt = memory_store.build_preference_prompt()
                 extracted = extract_quotation(
                     text_input,
