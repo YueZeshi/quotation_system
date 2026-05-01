@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 import streamlit as st
 import pandas as pd
+import json
 from datetime import date, datetime
 
 from config import LLM_MODEL
@@ -31,6 +32,8 @@ from database import (
 )
 from route_engine import parse_route, estimate_distance_only
 from llm_extractor import extract_quotation
+import memory_store
+from database import get_fewshot_examples
 from analytics import (
     hot_routes, best_supplier_by_route,
     customer_summary, supplier_stats, distance_price_ratio,
@@ -117,7 +120,15 @@ with tab1:
 
         if st.button(t("smart_extract"), type="primary", disabled=not text_input.strip()):
             with st.spinner(t("extracting_with_llm")):
-                extracted = extract_quotation(text_input)
+                # 从数据库获取历史修正作为 few-shot 示例
+                examples = get_fewshot_examples()
+                # 构建用户偏好提示
+                pref_prompt = memory_store.build_preference_prompt()
+                extracted = extract_quotation(
+                    text_input,
+                    fewshot_examples=examples,
+                    preference_prompt=pref_prompt
+                )
 
             if "error" in extracted:
                 st.error(t("extract_failed", error=extracted['error']))
@@ -126,24 +137,36 @@ with tab1:
             else:
                 st.success(t("extraction_done", confidence=f"{extracted.get('confidence', 0):.0%}"))
                 st.session_state["extracted_data"] = extracted
-                st.session_state["extracted_route"] = None  # reset route cache
+                st.session_state["extracted_raw_input"] = text_input
+                st.session_state["extracted_route"] = None
+                st.rerun()
 
     with col_right:
         if "extracted_data" in st.session_state:
             ed = st.session_state["extracted_data"]
+            raw_input = st.session_state.get("extracted_raw_input", "")
             st.subheader(t("extract_result"))
-            st.json({
-                t("customer"): ed.get("customer"),
-                t("route"): ed.get("route_code"),
-                t("supplier"): ed.get("supplier"),
-                t("price"): f"{ed.get('price')} {ed.get('currency', 'EUR')}",
-                t("unit"): ed.get("price_unit"),
-                t("validity"): ed.get("valid_date"),
-                t("remarks"): ed.get("notes"),
-            })
+
+            # ===== 可编辑表单（替换原先的 st.json） =====
+            with st.form("edit_extracted_form"):
+                f_customer = st.text_input(t("customer"), value=ed.get("customer", ""))
+                f_route = st.text_input(t("route"), value=ed.get("route_code", ""), help=t("route_format_hint"))
+                f_supplier = st.text_input(t("supplier"), value=ed.get("supplier", ""))
+                c1, c2, c3 = st.columns(3)
+                with c1:
+                    f_price = st.number_input(t("price"), value=float(ed["price"]) if ed.get("price") else 0.0, min_value=0.0, format="%.2f")
+                with c2:
+                    f_currency = st.selectbox(t("currency"), ["EUR", "USD", "CNY", "GBP", "JPY", "HKD", "SGD", "AUD", "CAD", "CHF", "NOK", "SEK"], index=0 if not ed.get("currency") else ["EUR", "USD", "CNY", "GBP", "JPY", "HKD", "SGD", "AUD", "CAD", "CHF", "NOK", "SEK"].index(ed["currency"]) if ed["currency"] in ["EUR", "USD", "CNY", "GBP", "JPY", "HKD", "SGD", "AUD", "CAD", "CHF", "NOK", "SEK"] else 0)
+                with c3:
+                    f_unit = st.text_input(t("unit"), value=ed.get("price_unit", ""))
+                f_valid = st.date_input(t("validity"), value=datetime.strptime(ed["valid_date"], "%Y-%m-%d").date() if ed.get("valid_date") else date.today())
+                f_notes = st.text_area(t("remarks"), value=ed.get("notes", ""))
+
+                # 保存按钮
+                saved = st.form_submit_button(t("confirm_save"), type="primary", disabled=not f_route.strip())
 
             # 路线距离预览
-            route_code = ed.get("route_code", "")
+            route_code = f_route if saved else ed.get("route_code", "")
             if route_code:
                 with st.expander(t("route_distance_preview")):
                     r = parse_route(route_code)
@@ -155,43 +178,65 @@ with tab1:
                         st.json(r.get("place_names", {}))
                         st.session_state["extracted_route"] = r
 
-            # 确认录入按钮（route_code为空时禁用）
-            route_code_val = ed.get("route_code") or ""
-            if st.button(t("confirm_save"), type="primary", disabled=not route_code_val):
-                if not route_code_val:
+            # ===== 保存处理 =====
+            if saved:
+                if not f_route.strip():
                     st.warning(t("missing_route_code"))
                 else:
                     session = get_session()
                     try:
-                        route_data = st.session_state.get("extracted_route") or parse_route(ed.get("route_code") or "")
+                        route_data = st.session_state.get("extracted_route") or parse_route(f_route)
                         stops_json = str(ed.get("stops", route_data.get("points", [])))
                         place_json = str(route_data.get("place_names", {})) if not isinstance(route_data.get("place_names"), str) else route_data.get("place_names")
-    
+
+                        # 构建最终数据（用户编辑后的值）
+                        final_data = {
+                            "customer": f_customer,
+                            "route_code": f_route,
+                            "supplier": f_supplier,
+                            "price": f_price if f_price > 0 else None,
+                            "currency": f_currency,
+                            "price_unit": f_unit,
+                            "valid_date": f_valid.strftime("%Y-%m-%d") if f_valid else None,
+                            "notes": f_notes,
+                        }
+
                         q = add_quotation(
                             session,
-                            customer_name=ed.get("customer", t("unknown_customer")),
-                            route_code=ed.get("route_code", t("unknown_route")),
-                            supplier_name=ed.get("supplier", t("unknown_supplier")),
-                            price=ed.get("price"),
-                            currency=ed.get("currency", "EUR"),
-                            price_unit=ed.get("price_unit"),
-                            valid_date=datetime.strptime(ed["valid_date"], "%Y-%m-%d").date() if ed.get("valid_date") else None,
-                            expiry_date=datetime.strptime(ed["expiry_date"], "%Y-%m-%d").date() if ed.get("expiry_date") else None,
-                            raw_text=text_input,
-                            source="llm_extract",
+                            customer_name=f_customer,
+                            route_code=f_route,
+                            supplier_name=f_supplier,
+                            price=f_price if f_price > 0 else None,
+                            currency=f_currency,
+                            price_unit=f_unit or None,
+                            valid_date=f_valid,
+                            expiry_date=None,
+                            raw_text=raw_input,
+                            source="llm_extract_edited",
                             route_origin=route_data.get("points", [None])[0] if "points" in route_data else None,
                             route_dest=route_data.get("points", [None])[-1] if "points" in route_data else None,
                             route_stops_json=stops_json,
                             route_distance_km=route_data.get("total_distance_km") if isinstance(route_data, dict) else None,
                             route_distance_method=route_data.get("distance_method") if isinstance(route_data, dict) else None,
                             route_place_names_json=place_json,
+                            extracted_json=json.dumps(final_data, ensure_ascii=False),
                         )
                         session.commit()
-                        st.toast(t("saved_record", id=q.id, customer=ed.get('customer'), route=ed.get('route_code')))
+
+                        # 记录用户修正偏好（diff追踪）
+                        fields_to_track = ["customer", "route_code", "supplier", "price", "currency", "price_unit", "valid_date", "notes"]
+                        for fname in fields_to_track:
+                            raw_val = ed.get(fname)
+                            final_val = final_data.get(fname)
+                            memory_store.record_edit(fname, raw_val, final_val, raw_text=raw_input)
+
+                        st.toast(t("saved_record", id=q.id, customer=f_customer, route=f_route))
                         # 清除缓存
                         del st.session_state["extracted_data"]
+                        del st.session_state["extracted_raw_input"]
                         if "extracted_route" in st.session_state:
                             del st.session_state["extracted_route"]
+                        st.rerun()
                     except Exception as e:
                         session.rollback()
                         st.error(t("entry_failed", e=e))

@@ -279,6 +279,11 @@ TEXTS = {
         "en": "🗺️ Route Distance Preview",
         "fr": "🗺️ Aperçu de la distance",
     },
+    "route_format_hint": {
+        "zh": "格式: 起始城市→途经城市→终点城市 (用 → 或 - 分隔)",
+        "en": "Format: origin→via→destination (use → or -)",
+        "fr": "Format: origine→via→destination (utilisez → ou -)",
+    },
     "estimated_distance_km": {
         "zh": "预估距离(km)",
         "en": "Est. Distance (km)",
