@@ -690,7 +690,7 @@ with tab6:
                     q_count = session_mgr.query(Quotation).filter_by(route_id=r.id).count()
                     col_r1, col_r2, col_r3 = st.columns([7, 1, 1])
                     with col_r1:
-                        st.write(t("route_row", id=r.id, code=r.route_code, dist=r.estimated_distance_km, count=q_count))
+                        st.write(t("route_row", id=r.id, route_code=r.route_code, distance=(r.estimated_distance_km or "?"), count=q_count))
                     with col_r2:
                         if st.button("✏️", key=f"edit_r_{r.id}", help=t("edit")):
                             st.session_state["edit_r_id"] = r.id
