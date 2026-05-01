@@ -75,6 +75,67 @@ class Quotation(Base):
     supplier = relationship("Supplier", back_populates="quotations")
 
 
+# ========== 备份模型 (软删除: 先备份到这些表, 再删原记录) ==========
+
+class CustomerBackup(Base):
+    __tablename__ = "customers_backup"
+    id = Column(Integer, primary_key=True)
+    original_id = Column(Integer, nullable=False, index=True)
+    name = Column(String(200), nullable=False)
+    contact = Column(String(200))
+    notes = Column(Text)
+    created_at = Column(DateTime)
+    deleted_at = Column(DateTime, default=datetime.utcnow)
+
+
+class SupplierBackup(Base):
+    __tablename__ = "suppliers_backup"
+    id = Column(Integer, primary_key=True)
+    original_id = Column(Integer, nullable=False, index=True)
+    name = Column(String(200), nullable=False)
+    region = Column(String(200))
+    contact = Column(String(200))
+    notes = Column(Text)
+    created_at = Column(DateTime)
+    deleted_at = Column(DateTime, default=datetime.utcnow)
+
+
+class RouteBackup(Base):
+    __tablename__ = "routes_backup"
+    id = Column(Integer, primary_key=True)
+    original_id = Column(Integer, nullable=False, index=True)
+    route_code = Column(String(500), nullable=False)
+    origin = Column(String(100))
+    destination = Column(String(100))
+    stops_json = Column(Text)
+    estimated_distance_km = Column(Float)
+    distance_method = Column(String(50))
+    place_names_json = Column(Text)
+    created_at = Column(DateTime)
+    deleted_at = Column(DateTime, default=datetime.utcnow)
+
+
+class QuotationBackup(Base):
+    __tablename__ = "quotations_backup"
+    id = Column(Integer, primary_key=True)
+    original_id = Column(Integer, nullable=False, index=True)
+    customer_id = Column(Integer)
+    customer_name = Column(String(200))
+    route_id = Column(Integer)
+    route_code = Column(String(500))
+    supplier_id = Column(Integer)
+    supplier_name = Column(String(200))
+    price = Column(Float)
+    currency = Column(String(10))
+    price_unit = Column(String(50))
+    valid_date = Column(Date)
+    expiry_date = Column(Date)
+    raw_text = Column(Text)
+    source = Column(String(50))
+    created_at = Column(DateTime)
+    deleted_at = Column(DateTime, default=datetime.utcnow)
+
+
 # ========== 建表 ==========
 
 def create_tables():
@@ -204,44 +265,299 @@ def list_routes(session):
     return session.query(Route).order_by(Route.route_code).all()
 
 
-# ========== 删除操作 ==========
+# ========== 删除操作（先备份再删除） ==========
+
+def _backup_quotation(session, q):
+    """将 Quotation 记录写入备份表"""
+    customer = session.query(Customer).filter_by(id=q.customer_id).first()
+    supplier = session.query(Supplier).filter_by(id=q.supplier_id).first()
+    route = session.query(Route).filter_by(id=q.route_id).first()
+    backup = QuotationBackup(
+        original_id=q.id,
+        customer_id=q.customer_id,
+        customer_name=customer.name if customer else "?",
+        route_id=q.route_id,
+        route_code=route.route_code if route else "?",
+        supplier_id=q.supplier_id,
+        supplier_name=supplier.name if supplier else "?",
+        price=q.price,
+        currency=q.currency,
+        price_unit=q.price_unit,
+        valid_date=q.valid_date,
+        expiry_date=q.expiry_date,
+        raw_text=q.raw_text,
+        source=q.source,
+        created_at=q.created_at,
+    )
+    session.add(backup)
+    session.flush()
+
+
+def _backup_route(session, r):
+    """将 Route 记录写入备份表"""
+    backup = RouteBackup(
+        original_id=r.id,
+        route_code=r.route_code,
+        origin=r.origin,
+        destination=r.destination,
+        stops_json=r.stops_json,
+        estimated_distance_km=r.estimated_distance_km,
+        distance_method=r.distance_method,
+        place_names_json=r.place_names_json,
+        created_at=r.created_at,
+    )
+    session.add(backup)
+    session.flush()
+
+
+def _backup_customer(session, c):
+    """将 Customer 记录写入备份表"""
+    backup = CustomerBackup(
+        original_id=c.id,
+        name=c.name,
+        contact=c.contact,
+        notes=c.notes,
+        created_at=c.created_at,
+    )
+    session.add(backup)
+    session.flush()
+
+
+def _backup_supplier(session, s):
+    """将 Supplier 记录写入备份表"""
+    backup = SupplierBackup(
+        original_id=s.id,
+        name=s.name,
+        region=s.region,
+        contact=s.contact,
+        notes=s.notes,
+        created_at=s.created_at,
+    )
+    session.add(backup)
+    session.flush()
+
 
 def delete_quotation(session, qid):
-    """删除单条询价记录"""
+    """删除单条询价记录（先备份）"""
     obj = session.query(Quotation).filter_by(id=qid).first()
     if obj:
+        _backup_quotation(session, obj)
         session.delete(obj)
         return True
     return False
 
 
 def delete_route(session, rid):
-    """删除路线（级联删除其关联的 Quotation）"""
+    """删除路线（级联删除关联 Quotation，全部先备份）"""
     obj = session.query(Route).filter_by(id=rid).first()
     if obj:
-        session.delete(obj)  # cascade="all, delete-orphan" handles quotations
+        # 先备份关联的 Quotation
+        for q in obj.quotations:
+            _backup_quotation(session, q)
+        _backup_route(session, obj)
+        session.delete(obj)
         return True
     return False
 
 
 def delete_customer(session, cid):
-    """删除客户（级联删除其关联的 Quotation）"""
+    """删除客户（级联删除关联 Quotation，全部先备份）"""
     obj = session.query(Customer).filter_by(id=cid).first()
     if obj:
+        for q in obj.quotations:
+            _backup_quotation(session, q)
+        _backup_customer(session, obj)
         session.delete(obj)
         return True
     return False
 
 
 def delete_supplier(session, sid):
-    """删除供应商（级联删除其关联的 Quotation）"""
+    """删除供应商（级联删除关联 Quotation，全部先备份）"""
     obj = session.query(Supplier).filter_by(id=sid).first()
     if obj:
+        for q in obj.quotations:
+            _backup_quotation(session, q)
+        _backup_supplier(session, obj)
         session.delete(obj)
         return True
     return False
 
 
 def clear_table(session, model):
-    """清空整张表"""
+    """清空整张表（无备份，慎用）"""
     session.query(model).delete()
+
+
+# ========== 更新操作 ==========
+
+def update_quotation(session, qid, **kwargs):
+    """更新询价记录字段 (price, currency, price_unit, valid_date, expiry_date, raw_text)"""
+    obj = session.query(Quotation).filter_by(id=qid).first()
+    if not obj:
+        return False
+    allowed = {"price", "currency", "price_unit", "valid_date", "expiry_date", "raw_text"}
+    for k, v in kwargs.items():
+        if k in allowed:
+            setattr(obj, k, v)
+    session.flush()
+    return True
+
+
+def update_customer(session, cid, **kwargs):
+    """更新客户字段 (name, contact, notes)"""
+    obj = session.query(Customer).filter_by(id=cid).first()
+    if not obj:
+        return False
+    allowed = {"name", "contact", "notes"}
+    for k, v in kwargs.items():
+        if k in allowed:
+            setattr(obj, k, v)
+    session.flush()
+    return True
+
+
+def update_supplier(session, sid, **kwargs):
+    """更新供应商字段 (name, region, contact, notes)"""
+    obj = session.query(Supplier).filter_by(id=sid).first()
+    if not obj:
+        return False
+    allowed = {"name", "region", "contact", "notes"}
+    for k, v in kwargs.items():
+        if k in allowed:
+            setattr(obj, k, v)
+    session.flush()
+    return True
+
+
+def update_route(session, rid, **kwargs):
+    """更新路线字段 (route_code, origin, destination, estimated_distance_km)"""
+    obj = session.query(Route).filter_by(id=rid).first()
+    if not obj:
+        return False
+    allowed = {"route_code", "origin", "destination", "estimated_distance_km", "stops_json", "place_names_json"}
+    for k, v in kwargs.items():
+        if k in allowed:
+            setattr(obj, k, v)
+    session.flush()
+    return True
+
+
+# ========== 恢复操作 ==========
+
+def restore_quotation(session, backup_id):
+    """从备份恢复一条询价记录（需客户/路线/供应商仍存在）"""
+    backup = session.query(QuotationBackup).filter_by(id=backup_id).first()
+    if not backup:
+        return None, "备份记录不存在"
+    # 检查关联实体是否存在
+    customer = session.query(Customer).filter_by(id=backup.customer_id).first()
+    if not customer:
+        return None, f"关联客户(id={backup.customer_id})已不存在，无法恢复"
+    route = session.query(Route).filter_by(id=backup.route_id).first()
+    if not route:
+        return None, f"关联路线(id={backup.route_id})已不存在，无法恢复"
+    supplier = session.query(Supplier).filter_by(id=backup.supplier_id).first()
+    if not supplier:
+        return None, f"关联供应商(id={backup.supplier_id})已不存在，无法恢复"
+    q = Quotation(
+        customer_id=backup.customer_id,
+        route_id=backup.route_id,
+        supplier_id=backup.supplier_id,
+        price=backup.price,
+        currency=backup.currency,
+        price_unit=backup.price_unit,
+        valid_date=backup.valid_date,
+        expiry_date=backup.expiry_date,
+        raw_text=backup.raw_text,
+        source=backup.source,
+    )
+    session.add(q)
+    session.delete(backup)
+    session.flush()
+    return q, None
+
+
+def restore_route(session, backup_id):
+    """从备份恢复一条路线"""
+    backup = session.query(RouteBackup).filter_by(id=backup_id).first()
+    if not backup:
+        return None, "备份记录不存在"
+    existing = session.query(Route).filter_by(route_code=backup.route_code).first()
+    if existing:
+        return None, f"路线 '{backup.route_code}' 已存在(id={existing.id})，请先删除或改名"
+    r = Route(
+        route_code=backup.route_code,
+        origin=backup.origin,
+        destination=backup.destination,
+        stops_json=backup.stops_json,
+        estimated_distance_km=backup.estimated_distance_km,
+        distance_method=backup.distance_method,
+        place_names_json=backup.place_names_json,
+    )
+    session.add(r)
+    session.delete(backup)
+    session.flush()
+    return r, None
+
+
+def restore_customer(session, backup_id):
+    """从备份恢复一个客户"""
+    backup = session.query(CustomerBackup).filter_by(id=backup_id).first()
+    if not backup:
+        return None, "备份记录不存在"
+    existing = session.query(Customer).filter_by(name=backup.name).first()
+    if existing:
+        return None, f"客户 '{backup.name}' 已存在(id={existing.id})，请先删除或改名"
+    c = Customer(
+        name=backup.name,
+        contact=backup.contact,
+        notes=backup.notes,
+    )
+    session.add(c)
+    session.delete(backup)
+    session.flush()
+    return c, None
+
+
+def restore_supplier(session, backup_id):
+    """从备份恢复一个供应商"""
+    backup = session.query(SupplierBackup).filter_by(id=backup_id).first()
+    if not backup:
+        return None, "备份记录不存在"
+    existing = session.query(Supplier).filter_by(name=backup.name).first()
+    if existing:
+        return None, f"供应商 '{backup.name}' 已存在(id={existing.id})，请先删除或改名"
+    s = Supplier(
+        name=backup.name,
+        region=backup.region,
+        contact=backup.contact,
+        notes=backup.notes,
+    )
+    session.add(s)
+    session.delete(backup)
+    session.flush()
+    return s, None
+
+
+def list_backups(session, model_class):
+    """列出备份表所有记录"""
+    return session.query(model_class).order_by(model_class.deleted_at.desc()).all()
+
+
+def delete_backup(session, model_class, backup_id):
+    """永久删除一条备份记录"""
+    obj = session.query(model_class).filter_by(id=backup_id).first()
+    if obj:
+        session.delete(obj)
+        return True
+    return False
+
+
+def clear_backups(session, model_class=None):
+    """清空备份表(model_class=None则清空所有备份表)"""
+    if model_class:
+        session.query(model_class).delete()
+    else:
+        for m in [QuotationBackup, RouteBackup, CustomerBackup, SupplierBackup]:
+            session.query(m).delete()

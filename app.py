@@ -23,7 +23,11 @@ from database import (
     query_all_quotations, query_by_customer, query_by_route,
     list_customers, list_suppliers, list_routes,
     delete_quotation, delete_route, delete_customer, delete_supplier, clear_table,
+    update_quotation, update_route, update_customer, update_supplier,
+    restore_quotation, restore_route, restore_customer, restore_supplier,
+    list_backups, delete_backup, clear_backups,
     Quotation, Route, Customer, Supplier,
+    QuotationBackup, RouteBackup, CustomerBackup, SupplierBackup,
 )
 from route_engine import parse_route, estimate_distance_only
 from llm_extractor import extract_quotation
@@ -464,8 +468,8 @@ with tab5:
 
 # ===================== Tab 6: 数据管理 =====================
 with tab6:
-    st.subheader("⚙️ 数据管理 — 查看/删除数据库记录")
-    st.caption("⚠️ 删除操作不可恢复，请谨慎操作")
+    st.subheader("⚙️ 数据管理 — 查看/编辑/删除数据库记录")
+    st.caption("🔒 删除的记录会先存入备份表，可在下方恢复")
 
     session_mgr = get_session()
     try:
@@ -480,7 +484,95 @@ with tab6:
         with col_m4:
             st.metric("🚛 供应商", session_mgr.query(Supplier).count())
 
-        # --- 询价记录 ---
+        # ========== 🔄 备份恢复面板 ==========
+        with st.expander("🔄 备份记录与恢复", expanded=False):
+            tab_bak1, tab_bak2, tab_bak3, tab_bak4 = st.tabs(["📋 询价备份", "🛣️ 路线备份", "👤 客户备份", "🚛 供应商备份"])
+
+            with tab_bak1:
+                q_backups = list_backups(session_mgr, QuotationBackup)
+                if q_backups:
+                    for b in q_backups:
+                        col_b1, col_b2 = st.columns([8, 1])
+                        with col_b1:
+                            st.write(f"原ID #{b.original_id} | 💰{b.price} {b.currency} | 删除于 {b.deleted_at}")
+                        with col_b2:
+                            if st.button("🔄", key=f"restore_q_{b.id}", help="恢复此记录"):
+                                restore_quotation(session_mgr, b.id)
+                                session_mgr.commit()
+                                st.success(f"已恢复 #{b.original_id}")
+                                st.rerun()
+                    if st.button("🗑️ 清空所有备份", key="clear_q_bak"):
+                        clear_backups(session_mgr, QuotationBackup)
+                        session_mgr.commit()
+                        st.warning("已清空询价备份")
+                        st.rerun()
+                else:
+                    st.info("暂无备份")
+
+            with tab_bak2:
+                r_backups = list_backups(session_mgr, RouteBackup)
+                if r_backups:
+                    for b in r_backups:
+                        col_b1, col_b2 = st.columns([8, 1])
+                        with col_b1:
+                            st.write(f"原ID #{b.original_id} | {b.route_code} | {b.estimated_distance_km:.1f}km | 删除于 {b.deleted_at}")
+                        with col_b2:
+                            if st.button("🔄", key=f"restore_r_{b.id}", help="恢复此路线"):
+                                restore_route(session_mgr, b.id)
+                                session_mgr.commit()
+                                st.success(f"已恢复路线 {b.route_code}")
+                                st.rerun()
+                    if st.button("🗑️ 清空所有备份", key="clear_r_bak"):
+                        clear_backups(session_mgr, RouteBackup)
+                        session_mgr.commit()
+                        st.warning("已清空路线备份")
+                        st.rerun()
+                else:
+                    st.info("暂无备份")
+
+            with tab_bak3:
+                c_backups = list_backups(session_mgr, CustomerBackup)
+                if c_backups:
+                    for b in c_backups:
+                        col_b1, col_b2 = st.columns([8, 1])
+                        with col_b1:
+                            st.write(f"原ID #{b.original_id} | {b.name} | 删除于 {b.deleted_at}")
+                        with col_b2:
+                            if st.button("🔄", key=f"restore_c_{b.id}", help="恢复此客户"):
+                                restore_customer(session_mgr, b.id)
+                                session_mgr.commit()
+                                st.success(f"已恢复客户 {b.name}")
+                                st.rerun()
+                    if st.button("🗑️ 清空所有备份", key="clear_c_bak"):
+                        clear_backups(session_mgr, CustomerBackup)
+                        session_mgr.commit()
+                        st.warning("已清空客户备份")
+                        st.rerun()
+                else:
+                    st.info("暂无备份")
+
+            with tab_bak4:
+                s_backups = list_backups(session_mgr, SupplierBackup)
+                if s_backups:
+                    for b in s_backups:
+                        col_b1, col_b2 = st.columns([8, 1])
+                        with col_b1:
+                            st.write(f"原ID #{b.original_id} | {b.name} | 删除于 {b.deleted_at}")
+                        with col_b2:
+                            if st.button("🔄", key=f"restore_s_{b.id}", help="恢复此供应商"):
+                                restore_supplier(session_mgr, b.id)
+                                session_mgr.commit()
+                                st.success(f"已恢复供应商 {b.name}")
+                                st.rerun()
+                    if st.button("🗑️ 清空所有备份", key="clear_s_bak"):
+                        clear_backups(session_mgr, SupplierBackup)
+                        session_mgr.commit()
+                        st.warning("已清空供应商备份")
+                        st.rerun()
+                else:
+                    st.info("暂无备份")
+
+        # ========== 📋 询价记录 ==========
         with st.expander("📋 询价记录 (Quotation)", expanded=False):
             quotations = session_mgr.query(Quotation).order_by(Quotation.created_at.desc()).limit(200).all()
             if quotations:
@@ -488,71 +580,181 @@ with tab6:
                     route = session_mgr.query(Route).filter_by(id=q.route_id).first()
                     customer = session_mgr.query(Customer).filter_by(id=q.customer_id).first()
                     supplier = session_mgr.query(Supplier).filter_by(id=q.supplier_id).first()
-                    col_q1, col_q2 = st.columns([8, 1])
+                    col_q1, col_q2, col_q3 = st.columns([7, 1, 1])
                     with col_q1:
                         st.write(f"#{q.id} | 💰{q.price} {q.currency} | 👤{customer.name if customer else '?'} | 🚛{supplier.name if supplier else '?'} | 🛣️{route.route_code if route else '?'} | {q.created_at}")
                     with col_q2:
-                        if st.button("🗑️", key=f"del_q_{q.id}", help="删除此记录"):
+                        if st.button("✏️", key=f"edit_q_{q.id}", help="编辑"):
+                            st.session_state["edit_q_id"] = q.id
+                    with col_q3:
+                        if st.button("🗑️", key=f"del_q_{q.id}", help="删除(可恢复)"):
                             delete_quotation(session_mgr, q.id)
                             session_mgr.commit()
-                            st.success(f"已删除记录 #{q.id}")
+                            st.success(f"已删除记录 #{q.id}，可在备份中恢复")
                             st.rerun()
+
+                # 编辑弹窗
+                if "edit_q_id" in st.session_state and st.session_state["edit_q_id"]:
+                    edit_id = st.session_state["edit_q_id"]
+                    edit_obj = session_mgr.query(Quotation).filter_by(id=edit_id).first()
+                    if edit_obj:
+                        st.divider()
+                        st.markdown(f"### ✏️ 编辑询价记录 #{edit_id}")
+                        with st.form(key="edit_q_form"):
+                            new_price = st.number_input("价格", value=float(edit_obj.price or 0), step=0.01)
+                            new_currency = st.text_input("币种", value=edit_obj.currency or "CNY")
+                            new_price_unit = st.text_input("价格单位", value=edit_obj.price_unit or "")
+                            new_source = st.text_input("来源", value=edit_obj.source or "")
+                            col_f1, col_f2 = st.columns(2)
+                            with col_f1:
+                                if st.form_submit_button("💾 保存"):
+                                    update_quotation(session_mgr, edit_id, 
+                                        price=new_price, currency=new_currency,
+                                        price_unit=new_price_unit, source=new_source)
+                                    session_mgr.commit()
+                                    st.success("已保存")
+                                    del st.session_state["edit_q_id"]
+                                    st.rerun()
+                            with col_f2:
+                                if st.form_submit_button("❌ 取消"):
+                                    del st.session_state["edit_q_id"]
+                                    st.rerun()
                 if len(quotations) >= 200:
                     st.caption("(仅显示最近200条)")
             else:
                 st.info("暂无记录")
 
-        # --- 路线 ---
+        # ========== 🛣️ 路线 ==========
         with st.expander("🛣️ 路线 (Route)", expanded=False):
             routes = list_routes(session_mgr)
             if routes:
                 for r in routes:
                     q_count = session_mgr.query(Quotation).filter_by(route_id=r.id).count()
-                    col_r1, col_r2 = st.columns([8, 1])
+                    col_r1, col_r2, col_r3 = st.columns([7, 1, 1])
                     with col_r1:
                         st.write(f"#{r.id} | {r.route_code} | {r.estimated_distance_km:.1f}km | 关联 {q_count} 条记录")
                     with col_r2:
+                        if st.button("✏️", key=f"edit_r_{r.id}", help="编辑"):
+                            st.session_state["edit_r_id"] = r.id
+                    with col_r3:
                         if st.button("🗑️", key=f"del_r_{r.id}", help=f"删除路线及其 {q_count} 条关联记录"):
                             delete_route(session_mgr, r.id)
                             session_mgr.commit()
-                            st.success(f"已删除路线 #{r.id} 及关联记录")
+                            st.success(f"已删除路线 #{r.id}，可在备份中恢复")
                             st.rerun()
+
+                if "edit_r_id" in st.session_state and st.session_state["edit_r_id"]:
+                    edit_id = st.session_state["edit_r_id"]
+                    edit_obj = session_mgr.query(Route).filter_by(id=edit_id).first()
+                    if edit_obj:
+                        st.divider()
+                        st.markdown(f"### ✏️ 编辑路线 #{edit_id}")
+                        with st.form(key="edit_r_form"):
+                            new_code = st.text_input("路线编码", value=edit_obj.route_code or "")
+                            new_dist = st.number_input("预估距离(km)", value=float(edit_obj.estimated_distance_km or 0), step=0.1)
+                            col_f1, col_f2 = st.columns(2)
+                            with col_f1:
+                                if st.form_submit_button("💾 保存"):
+                                    update_route(session_mgr, edit_id,
+                                        route_code=new_code, estimated_distance_km=new_dist)
+                                    session_mgr.commit()
+                                    st.success("已保存")
+                                    del st.session_state["edit_r_id"]
+                                    st.rerun()
+                            with col_f2:
+                                if st.form_submit_button("❌ 取消"):
+                                    del st.session_state["edit_r_id"]
+                                    st.rerun()
             else:
                 st.info("暂无路线")
 
-        # --- 客户 ---
+        # ========== 👤 客户 ==========
         with st.expander("👤 客户 (Customer)", expanded=False):
             customers = list_customers(session_mgr)
             if customers:
                 for c in customers:
                     q_count = session_mgr.query(Quotation).filter_by(customer_id=c.id).count()
-                    col_c1, col_c2 = st.columns([8, 1])
+                    col_c1, col_c2, col_c3 = st.columns([7, 1, 1])
                     with col_c1:
                         st.write(f"#{c.id} | {c.name} | 关联 {q_count} 条记录")
                     with col_c2:
+                        if st.button("✏️", key=f"edit_c_{c.id}", help="编辑"):
+                            st.session_state["edit_c_id"] = c.id
+                    with col_c3:
                         if st.button("🗑️", key=f"del_c_{c.id}", help=f"删除客户及其 {q_count} 条关联记录"):
                             delete_customer(session_mgr, c.id)
                             session_mgr.commit()
-                            st.success(f"已删除客户 '{c.name}' 及关联记录")
+                            st.success(f"已删除客户 '{c.name}'，可在备份中恢复")
                             st.rerun()
+
+                if "edit_c_id" in st.session_state and st.session_state["edit_c_id"]:
+                    edit_id = st.session_state["edit_c_id"]
+                    edit_obj = session_mgr.query(Customer).filter_by(id=edit_id).first()
+                    if edit_obj:
+                        st.divider()
+                        st.markdown(f"### ✏️ 编辑客户 #{edit_id}")
+                        with st.form(key="edit_c_form"):
+                            new_name = st.text_input("名称", value=edit_obj.name or "")
+                            new_contact = st.text_input("联系方式", value=edit_obj.contact or "")
+                            new_notes = st.text_area("备注", value=edit_obj.notes or "")
+                            col_f1, col_f2 = st.columns(2)
+                            with col_f1:
+                                if st.form_submit_button("💾 保存"):
+                                    update_customer(session_mgr, edit_id,
+                                        name=new_name, contact=new_contact, notes=new_notes)
+                                    session_mgr.commit()
+                                    st.success("已保存")
+                                    del st.session_state["edit_c_id"]
+                                    st.rerun()
+                            with col_f2:
+                                if st.form_submit_button("❌ 取消"):
+                                    del st.session_state["edit_c_id"]
+                                    st.rerun()
             else:
                 st.info("暂无客户")
 
-        # --- 供应商 ---
+        # ========== 🚛 供应商 ==========
         with st.expander("🚛 供应商 (Supplier)", expanded=False):
             suppliers = list_suppliers(session_mgr)
             if suppliers:
                 for s in suppliers:
                     q_count = session_mgr.query(Quotation).filter_by(supplier_id=s.id).count()
-                    col_s1, col_s2 = st.columns([8, 1])
+                    col_s1, col_s2, col_s3 = st.columns([7, 1, 1])
                     with col_s1:
                         st.write(f"#{s.id} | {s.name} | 关联 {q_count} 条记录")
                     with col_s2:
+                        if st.button("✏️", key=f"edit_s_{s.id}", help="编辑"):
+                            st.session_state["edit_s_id"] = s.id
+                    with col_s3:
                         if st.button("🗑️", key=f"del_s_{s.id}", help=f"删除供应商及其 {q_count} 条关联记录"):
                             delete_supplier(session_mgr, s.id)
                             session_mgr.commit()
-                            st.success(f"已删除供应商 '{s.name}' 及关联记录")
+                            st.success(f"已删除供应商 '{s.name}'，可在备份中恢复")
                             st.rerun()
+
+                if "edit_s_id" in st.session_state and st.session_state["edit_s_id"]:
+                    edit_id = st.session_state["edit_s_id"]
+                    edit_obj = session_mgr.query(Supplier).filter_by(id=edit_id).first()
+                    if edit_obj:
+                        st.divider()
+                        st.markdown(f"### ✏️ 编辑供应商 #{edit_id}")
+                        with st.form(key="edit_s_form"):
+                            new_name = st.text_input("名称", value=edit_obj.name or "")
+                            new_contact = st.text_input("联系方式", value=edit_obj.contact or "")
+                            new_notes = st.text_area("备注", value=edit_obj.notes or "")
+                            col_f1, col_f2 = st.columns(2)
+                            with col_f1:
+                                if st.form_submit_button("💾 保存"):
+                                    update_supplier(session_mgr, edit_id,
+                                        name=new_name, contact=new_contact, notes=new_notes)
+                                    session_mgr.commit()
+                                    st.success("已保存")
+                                    del st.session_state["edit_s_id"]
+                                    st.rerun()
+                            with col_f2:
+                                if st.form_submit_button("❌ 取消"):
+                                    del st.session_state["edit_s_id"]
+                                    st.rerun()
             else:
                 st.info("暂无供应商")
     finally:
