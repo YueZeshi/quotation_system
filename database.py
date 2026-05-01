@@ -68,6 +68,7 @@ class Quotation(Base):
     expiry_date = Column(Date)
     raw_text = Column(Text)
     source = Column(String(50), default="manual")
+    extracted_json = Column(Text)          # LLM 原始提取的 JSON 全文（用于 few-shot）
     created_at = Column(DateTime, default=datetime.utcnow)
 
     customer = relationship("Customer", back_populates="quotations")
@@ -198,6 +199,7 @@ def add_quotation(session, customer_name, route_code, supplier_name,
                   price, currency="EUR", price_unit=None,
                   valid_date=None, expiry_date=None,
                   raw_text=None, source="manual",
+                  extracted_json=None,
                   route_origin=None, route_dest=None,
                   route_stops_json=None, route_distance_km=None,
                   route_distance_method=None, route_place_names_json=None,
@@ -226,10 +228,41 @@ def add_quotation(session, customer_name, route_code, supplier_name,
         expiry_date=expiry_date,
         raw_text=raw_text,
         source=source,
+        extracted_json=extracted_json,
     )
     session.add(q)
     session.flush()
     return q
+
+
+def get_fewshot_examples(session, n=3, min_score=0.5):
+    """抽取高质量历史记录作为 LLM few-shot 示例
+
+    条件：必须同时有 raw_text 和 extracted_json，且 confidence >= min_score。
+    返回 list[{"raw_text": ..., "parsed": {...}}]
+    """
+    import json, random
+    rows = session.query(Quotation).filter(
+        Quotation.raw_text.isnot(None),
+        Quotation.extracted_json.isnot(None),
+        Quotation.extracted_json != "",
+    ).order_by(Quotation.created_at.desc()).limit(50).all()
+
+    candidates = []
+    for r in rows:
+        try:
+            parsed = json.loads(r.extracted_json)
+            score = parsed.get("confidence", 0)
+            if score >= min_score:
+                candidates.append({
+                    "raw_text": r.raw_text,
+                    "parsed": {k: v for k, v in parsed.items() if k != "confidence"}
+                })
+        except (json.JSONDecodeError, TypeError):
+            continue
+
+    random.shuffle(candidates)
+    return candidates[:n]
 
 
 def query_by_customer(session, customer_name):
