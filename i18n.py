@@ -850,9 +850,9 @@ TEXTS = {
         "fr": "Prix",
     },
     "price_unit_options": {
-        "zh": ["per shipment", "per km", "per kg", "per container"],
-        "en": ["per shipment", "per km", "per kg", "per container"],
-        "fr": ["par envoi", "par km", "par kg", "par conteneur"],
+        "zh": ["per shipment", "per kg", "per ton", "per pallet", "per TEU", "per FEU", "per m³", "per container", "per load", "per ldm", "per km", "per piece"],
+        "en": ["per shipment", "per kg", "per ton", "per pallet", "per TEU", "per FEU", "per m³", "per container", "per load", "per ldm", "per km", "per piece"],
+        "fr": ["par envoi", "par kg", "par tonne", "par palette", "par TEU", "par FEU", "par m³", "par conteneur", "par chargement", "par mld", "par km", "par pièce"],
     },
     "system_name": {
         "zh": "物流询价记录系统 v1.0",

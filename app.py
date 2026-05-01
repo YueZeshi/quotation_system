@@ -164,12 +164,15 @@ with tab1:
                 with c2:
                     f_currency = st.selectbox(t("currency"), ["EUR", "USD", "CNY", "GBP", "JPY", "HKD", "SGD", "AUD", "CAD", "CHF", "NOK", "SEK"], index=0 if not ed.get("currency") else ["EUR", "USD", "CNY", "GBP", "JPY", "HKD", "SGD", "AUD", "CAD", "CHF", "NOK", "SEK"].index(ed["currency"]) if ed["currency"] in ["EUR", "USD", "CNY", "GBP", "JPY", "HKD", "SGD", "AUD", "CAD", "CHF", "NOK", "SEK"] else 0)
                 with c3:
-                    f_unit = st.text_input(t("unit"), value=ed.get("price_unit") or "")
+                    price_units = t_list("price_unit_options")
+                    unit_val = ed.get("price_unit") or ""
+                    unit_idx = price_units.index(unit_val) if unit_val in price_units else 0
+                    f_unit = st.selectbox(t("unit"), price_units, index=unit_idx)
                 f_valid = st.date_input(t("validity"), value=datetime.strptime(ed["valid_date"], "%Y-%m-%d").date() if ed.get("valid_date") else date.today())
                 f_notes = st.text_area(t("remarks"), value=ed.get("notes") or "")
 
                 # 保存按钮
-                saved = st.form_submit_button(t("confirm_save"), type="primary", disabled=not f_route.strip())
+                saved = st.form_submit_button(t("confirm_save"), type="primary")
 
             # 路线距离预览
             route_code = f_route if saved else (ed.get("route_code") or "")
