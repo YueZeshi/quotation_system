@@ -17,7 +17,7 @@ import streamlit as st
 import pandas as pd
 from datetime import date, datetime
 
-from config import DEEPSEEK_MODEL
+from config import LLM_MODEL
 from database import (
     create_tables, get_session, add_quotation,
     query_all_quotations, query_by_customer, query_by_route,
@@ -90,7 +90,7 @@ def render_quote_detail(q, session):
 
 # ===================== 主界面 =====================
 st.title(t("app_title"))
-st.caption(t("llm_db_info", model=DEEPSEEK_MODEL))
+st.caption(t("llm_db_info", model=LLM_MODEL))
 
 tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
     t("tab_smart_input"),
@@ -155,44 +155,48 @@ with tab1:
                         st.json(r.get("place_names", {}))
                         st.session_state["extracted_route"] = r
 
-            # 确认录入按钮
-            if st.button(t("confirm_save"), type="primary"):
-                session = get_session()
-                try:
-                    route_data = st.session_state.get("extracted_route") or parse_route(ed.get("route_code", ""))
-                    stops_json = str(ed.get("stops", route_data.get("points", [])))
-                    place_json = str(route_data.get("place_names", {})) if not isinstance(route_data.get("place_names"), str) else route_data.get("place_names")
-
-                    q = add_quotation(
-                        session,
-                        customer_name=ed.get("customer", t("unknown_customer")),
-                        route_code=ed.get("route_code", t("unknown_route")),
-                        supplier_name=ed.get("supplier", t("unknown_supplier")),
-                        price=ed.get("price"),
-                        currency=ed.get("currency", "EUR"),
-                        price_unit=ed.get("price_unit"),
-                        valid_date=datetime.strptime(ed["valid_date"], "%Y-%m-%d").date() if ed.get("valid_date") else None,
-                        expiry_date=datetime.strptime(ed["expiry_date"], "%Y-%m-%d").date() if ed.get("expiry_date") else None,
-                        raw_text=text_input,
-                        source="llm_extract",
-                        route_origin=route_data.get("points", [None])[0] if "points" in route_data else None,
-                        route_dest=route_data.get("points", [None])[-1] if "points" in route_data else None,
-                        route_stops_json=stops_json,
-                        route_distance_km=route_data.get("total_distance_km") if isinstance(route_data, dict) else None,
-                        route_distance_method=route_data.get("distance_method") if isinstance(route_data, dict) else None,
-                        route_place_names_json=place_json,
-                    )
-                    session.commit()
-                    st.toast(t("saved_record", id=q.id, customer=ed.get('customer'), route=ed.get('route_code')))
-                    # 清除缓存
-                    del st.session_state["extracted_data"]
-                    if "extracted_route" in st.session_state:
-                        del st.session_state["extracted_route"]
-                except Exception as e:
-                    session.rollback()
-                    st.error(t("entry_failed", e=e))
-                finally:
-                    session.close()
+            # 确认录入按钮（route_code为空时禁用）
+            route_code_val = ed.get("route_code") or ""
+            if st.button(t("confirm_save"), type="primary", disabled=not route_code_val):
+                if not route_code_val:
+                    st.warning(t("missing_route_code"))
+                else:
+                    session = get_session()
+                    try:
+                        route_data = st.session_state.get("extracted_route") or parse_route(ed.get("route_code") or "")
+                        stops_json = str(ed.get("stops", route_data.get("points", [])))
+                        place_json = str(route_data.get("place_names", {})) if not isinstance(route_data.get("place_names"), str) else route_data.get("place_names")
+    
+                        q = add_quotation(
+                            session,
+                            customer_name=ed.get("customer", t("unknown_customer")),
+                            route_code=ed.get("route_code", t("unknown_route")),
+                            supplier_name=ed.get("supplier", t("unknown_supplier")),
+                            price=ed.get("price"),
+                            currency=ed.get("currency", "EUR"),
+                            price_unit=ed.get("price_unit"),
+                            valid_date=datetime.strptime(ed["valid_date"], "%Y-%m-%d").date() if ed.get("valid_date") else None,
+                            expiry_date=datetime.strptime(ed["expiry_date"], "%Y-%m-%d").date() if ed.get("expiry_date") else None,
+                            raw_text=text_input,
+                            source="llm_extract",
+                            route_origin=route_data.get("points", [None])[0] if "points" in route_data else None,
+                            route_dest=route_data.get("points", [None])[-1] if "points" in route_data else None,
+                            route_stops_json=stops_json,
+                            route_distance_km=route_data.get("total_distance_km") if isinstance(route_data, dict) else None,
+                            route_distance_method=route_data.get("distance_method") if isinstance(route_data, dict) else None,
+                            route_place_names_json=place_json,
+                        )
+                        session.commit()
+                        st.toast(t("saved_record", id=q.id, customer=ed.get('customer'), route=ed.get('route_code')))
+                        # 清除缓存
+                        del st.session_state["extracted_data"]
+                        if "extracted_route" in st.session_state:
+                            del st.session_state["extracted_route"]
+                    except Exception as e:
+                        session.rollback()
+                        st.error(t("entry_failed", e=e))
+                    finally:
+                        session.close()
 
 
 # ===================== Tab 2: 手动录入 =====================
@@ -780,7 +784,7 @@ with st.sidebar:
     st.markdown(f"""
     **{t('system_name')}**
     
-    - {t('sidebar_llm', model=DEEPSEEK_MODEL)}
+    - {t('sidebar_llm', model=LLM_MODEL)}
     - {t('sidebar_db')}
     - {t('sidebar_distance')}
     

@@ -410,9 +410,9 @@ TEXTS = {
         "fr": "Unité: {unit}",
     },
     "validity": {
-        "zh": "有效期: {valid}  |  到期: {expiry}",
-        "en": "Valid: {valid}  |  Expiry: {expiry}",
-        "fr": "Valide: {valid}  |  Expiration: {expiry}",
+        "zh": "有效期",
+        "en": "Validity",
+        "fr": "Validité",
     },
     "distance_info": {
         "zh": "距离: {distance} km",
@@ -1038,6 +1038,11 @@ TEXTS = {
         "zh": "输入路线字符串",
         "en": "Enter route string",
         "fr": "Entrez la chaîne d'itinéraire",
+    },
+    "missing_route_code": {
+        "zh": "⚠️ 未识别到路线信息，请手动输入路线编码",
+        "en": "⚠️ No route detected, please enter route code manually",
+        "fr": "⚠️ Aucun itinéraire détecté, veuillez saisir le code d'itinéraire",
     },
     "entry_failed": {
         "zh": "录入失败: {e}",

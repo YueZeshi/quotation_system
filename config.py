@@ -8,10 +8,17 @@ from dotenv import load_dotenv
 # 自动加载项目根目录 .env
 load_dotenv()
 
-# DeepSeek LLM 配置
-DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY", "")
-DEEPSEEK_BASE_URL = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
-DEEPSEEK_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
+# LLM 配置 (通用变量名，兼容 DeepSeek/OpenAI/本地模型等)
+LLM_API_KEY = os.getenv("LLM_API_KEY", "")
+LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.deepseek.com")
+LLM_MODEL = os.getenv("LLM_MODEL", "deepseek-chat")
+# 向下兼容旧的 DEEPSEEK_* 变量名
+if not LLM_API_KEY:
+    LLM_API_KEY = os.getenv("DEEPSEEK_API_KEY", "")
+if not LLM_BASE_URL or LLM_BASE_URL == "https://api.deepseek.com":
+    LLM_BASE_URL = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
+if not LLM_MODEL or LLM_MODEL == "deepseek-chat":
+    LLM_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
 
 # 数据库
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{os.path.dirname(__file__)}/data/quotations.db")

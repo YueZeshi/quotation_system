@@ -1,5 +1,5 @@
 """
-llm_extractor.py - 调用 DeepSeek API 从自由文本中提取结构化询价信息
+llm_extractor.py - 调用 LLM API 从自由文本中提取结构化询价信息
 
 输入：
     "客户ABC问ROT--BE2030--FR95500--ROT的运费，
@@ -23,10 +23,10 @@ import json
 import re
 from datetime import datetime, timedelta
 from openai import OpenAI
-from config import DEEPSEEK_API_KEY, DEEPSEEK_BASE_URL, DEEPSEEK_MODEL
+from config import LLM_API_KEY, LLM_BASE_URL, LLM_MODEL
 
 
-client = OpenAI(api_key=DEEPSEEK_API_KEY, base_url=DEEPSEEK_BASE_URL)
+client = OpenAI(api_key=LLM_API_KEY, base_url=LLM_BASE_URL)
 
 
 EXTRACTION_SYSTEM_PROMPT = """你是一个物流询价信息提取助手。
@@ -71,7 +71,7 @@ def extract_quotation(text: str) -> dict:
 
     try:
         response = client.chat.completions.create(
-            model=DEEPSEEK_MODEL,
+            model=LLM_MODEL,
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": text},
