@@ -1596,9 +1596,9 @@ TEXTS = {
         "fr": "ID d'origine #{id} | 💰{price} {currency} | Supprimé le {deleted_at}",
     },
     "backup_route_row": {
-        "zh": "原ID #{id} | {code} | {dist:.1f}km | 删除于 {deleted_at}",
-        "en": "OrigID #{id} | {code} | {dist:.1f}km | Deleted at {deleted_at}",
-        "fr": "ID d'origine #{id} | {code} | {dist:.1f}km | Supprimé le {deleted_at}",
+        "zh": "原ID #{id} | {route_code} | {distance}km | 删除于 {deleted_at}",
+        "en": "OrigID #{id} | {route_code} | {distance}km | Deleted at {deleted_at}",
+        "fr": "ID d'origine #{id} | {route_code} | {distance}km | Supprimé le {deleted_at}",
     },
     "backup_name_row": {
         "zh": "原ID #{id} | {name} | 删除于 {deleted_at}",
@@ -1624,11 +1624,6 @@ TEXTS = {
         "zh": "预估距离(km)",
         "en": "Est. Distance(km)",
         "fr": "Dist. estimée(km)",
-    },
-    "route_row": {
-        "zh": "#{id} | {code} | {dist:.1f}km | 关联 {count} 条记录",
-        "en": "#{id} | {code} | {dist:.1f}km | {count} records",
-        "fr": "#{id} | {code} | {dist:.1f}km | {count} enregistrements",
     },
     "customer_row": {
         "zh": "#{id} | {name} | 关联 {count} 条记录",

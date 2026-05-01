@@ -573,7 +573,7 @@ with tab6:
                     for b in r_backups:
                         col_b1, col_b2 = st.columns([8, 1])
                         with col_b1:
-                            st.write(t("backup_route_row", id=b.original_id, code=b.route_code, dist=b.estimated_distance_km, deleted_at=b.deleted_at))
+                            st.write(t("backup_route_row", id=b.original_id, route_code=b.route_code, distance=(b.estimated_distance_km or "?"), deleted_at=b.deleted_at))
                         with col_b2:
                             if st.button("🔄", key=f"restore_r_{b.id}", help=t("restore_route")):
                                 restore_route(session_mgr, b.id)

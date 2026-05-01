@@ -1,1 +1,101 @@
-{"field_preferences": {}, "edit_history": [], "total_edits": 0}
+{
+  "field_preferences": {
+    "customer": {
+      "count": 0,
+      "examples": []
+    },
+    "route_code": {
+      "count": 1,
+      "examples": [
+        {
+          "from": "",
+          "to": "FR-BE",
+          "raw_snippet": "  Network URL: http://10.136.113.135:8501",
+          "ts": "2026-05-01T18:38:59.075211"
+        }
+      ]
+    },
+    "supplier": {
+      "count": 0,
+      "examples": []
+    },
+    "price": {
+      "count": 0,
+      "examples": []
+    },
+    "currency": {
+      "count": 0,
+      "examples": []
+    },
+    "price_unit": {
+      "count": 0,
+      "examples": []
+    },
+    "valid_date": {
+      "count": 1,
+      "examples": [
+        {
+          "from": "",
+          "to": "2026-05-02",
+          "raw_snippet": "  Network URL: http://10.136.113.135:8501",
+          "ts": "2026-05-01T18:38:59.082208"
+        }
+      ]
+    },
+    "notes": {
+      "count": 0,
+      "examples": []
+    }
+  },
+  "edit_history": [
+    {
+      "field": "customer",
+      "from": "未知客户",
+      "to": "未知客户",
+      "ts": "2026-05-01T18:38:59.074201"
+    },
+    {
+      "field": "route_code",
+      "from": "",
+      "to": "FR-BE",
+      "ts": "2026-05-01T18:38:59.075211"
+    },
+    {
+      "field": "supplier",
+      "from": "未知供应商",
+      "to": "未知供应商",
+      "ts": "2026-05-01T18:38:59.076209"
+    },
+    {
+      "field": "price",
+      "from": "",
+      "to": "",
+      "ts": "2026-05-01T18:38:59.077209"
+    },
+    {
+      "field": "currency",
+      "from": "EUR",
+      "to": "EUR",
+      "ts": "2026-05-01T18:38:59.079207"
+    },
+    {
+      "field": "price_unit",
+      "from": "per shipment",
+      "to": "per shipment",
+      "ts": "2026-05-01T18:38:59.080208"
+    },
+    {
+      "field": "valid_date",
+      "from": "",
+      "to": "2026-05-02",
+      "ts": "2026-05-01T18:38:59.082208"
+    },
+    {
+      "field": "notes",
+      "from": "Network URL: http://10.136.113.135:8501",
+      "to": "Network URL: http://10.136.113.135:8501",
+      "ts": "2026-05-01T18:38:59.083209"
+    }
+  ],
+  "total_edits": 8
+}
