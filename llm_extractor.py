@@ -56,12 +56,16 @@ EXTRACTION_SYSTEM_PROMPT = """你是一个物流询价信息提取助手。
 """
 
 
-def extract_quotation(text: str) -> dict:
+def extract_quotation(text: str,
+                      fewshot_examples: list[dict] | None = None,
+                      preference_prompt: str = "") -> dict:
     """
     从自由文本提取询价信息
 
     Args:
         text: 自由文本内容
+        fewshot_examples: 可选的 few-shot 示例列表，每个元素为 {"raw_text": ..., "parsed": {...}}
+        preference_prompt: 可选的用户偏好提示词
 
     Returns:
         dict 包含提取的结构化数据 + confidence 评分
@@ -69,13 +73,35 @@ def extract_quotation(text: str) -> dict:
     today = datetime.now().strftime("%Y-%m-%d")
     system_prompt = EXTRACTION_SYSTEM_PROMPT.format(today=today)
 
+    messages = [
+        {"role": "system", "content": system_prompt},
+    ]
+
+    # 注入用户偏好提示
+    if preference_prompt:
+        messages[0]["content"] += "\n" + preference_prompt
+
+    # 注入 few-shot 示例
+    if fewshot_examples:
+        for i, ex in enumerate(fewshot_examples):
+            raw = ex.get("raw_text", "")
+            parsed = ex.get("parsed", {})
+            messages.append({
+                "role": "user",
+                "content": f"[示例 {i+1}]\n{raw}"
+            })
+            messages.append({
+                "role": "assistant",
+                "content": json.dumps(parsed, ensure_ascii=False)
+            })
+
+    # 当前要提取的文本
+    messages.append({"role": "user", "content": text})
+
     try:
         response = client.chat.completions.create(
             model=LLM_MODEL,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": text},
-            ],
+            messages=messages,
             temperature=0.1,   # 低温度提高一致性
             max_tokens=800,
         )
