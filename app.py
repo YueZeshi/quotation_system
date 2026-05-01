@@ -177,8 +177,10 @@ with tab1:
             # 路线距离预览
             route_code = f_route if saved else (ed.get("route_code") or "")
             if route_code:
-                with st.expander(t("route_distance_preview")):
+                # spinner 在 expander 外，确保解析卡顿时用户能看到反馈而非灰屏
+                with st.spinner(t("calculating_distance")):
                     r = parse_route(route_code)
+                with st.expander(t("route_distance_preview")):
                     if "error" in r:
                         st.warning(r["error"])
                     else:

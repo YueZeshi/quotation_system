@@ -799,6 +799,11 @@ TEXTS = {
         "en": "Extracting with DeepSeek...",
         "fr": "Extraction avec DeepSeek...",
     },
+    "calculating_distance": {
+        "zh": "正在解析路线距离...",
+        "en": "Calculating route distance...",
+        "fr": "Calcul de la distance...",
+    },
     "filter_type": {
         "zh": "筛选方式",
         "en": "Filter Type",
