@@ -64,6 +64,7 @@ EUROPEAN_HUBS = {
     # === 终端/经停 (保留) ===
     "BE2030": {"lat": 51.2194, "lon": 4.4025, "name": "Antwerp (BE2030)",     "country": "Belgium",         "type": "terminal"},
     "FR95500":{"lat": 49.0000, "lon": 2.3000, "name": "Paris Area (FR95500)", "country": "France",           "type": "terminal"},
+    "FR59650":{"lat": 50.6233, "lon": 3.1445, "name": "Villeneuve-d'Ascq (FR59650)", "country": "France",           "type": "terminal"},
 
     # ========== 新增：欧洲各国首都 ==========
     "LIS":    {"lat": 38.7223, "lon": -9.1393, "name": "Lisbon",              "country": "Portugal",        "type": "city"},
@@ -159,8 +160,136 @@ EUROPEAN_HUBS = {
     "NVS":    {"lat": 45.2671, "lon": 19.8335, "name": "Novi Sad", "country": "Serbia", "type": "city"},
     "SKG":    {"lat": 40.6401, "lon": 22.9444, "name": "Thessaloniki", "country": "Greece", "type": "city"},
     "LGG":    {"lat": 50.6333, "lon": 5.5667, "name": "Liege", "country": "Belgium", "type": "city"},
+    "BGS":    {"lat":  51.2093, "lon":   3.2247, "name": "Bruges", "country": "Belgium", "type": "city"},
+    "CRL":    {"lat":  50.4108, "lon":   4.4446, "name": "Charleroi", "country": "Belgium", "type": "city"},
+    "GNT":    {"lat":  51.0543, "lon":   3.7174, "name": "Ghent", "country": "Belgium", "type": "city"},
+    "LUV":    {"lat":  50.8798, "lon":   4.7005, "name": "Leuven", "country": "Belgium", "type": "city"},
+    "MNS":    {"lat":  50.4541, "lon":   3.9568, "name": "Mons", "country": "Belgium", "type": "city"},
+    "NAM":    {"lat":  50.4674, "lon":   4.8720, "name": "Namur", "country": "Belgium", "type": "city"},
+    "OST":    {"lat":  51.2154, "lon":   2.9285, "name": "Ostend", "country": "Belgium", "type": "port"},
+    "AAL":    {"lat":  57.0488, "lon":   9.9217, "name": "Aalborg", "country": "Denmark", "type": "city"},
+    "AAR":    {"lat":  56.1629, "lon":  10.2039, "name": "Aarhus", "country": "Denmark", "type": "city"},
+    "BLL":    {"lat":  55.7310, "lon":   9.1150, "name": "Billund", "country": "Denmark", "type": "city"},
+    "EBJ":    {"lat":  55.4670, "lon":   8.4520, "name": "Esbjerg", "country": "Denmark", "type": "port"},
+    "FRC":    {"lat":  55.5655, "lon":   9.7524, "name": "Fredericia", "country": "Denmark", "type": "city"},
+    "HSG":    {"lat":  56.0360, "lon":  12.6136, "name": "Helsingør", "country": "Denmark", "type": "city"},
+    "KLD":    {"lat":  55.4904, "lon":   9.4718, "name": "Kolding", "country": "Denmark", "type": "city"},
+    "ODE":    {"lat":  55.4038, "lon":  10.4024, "name": "Odense", "country": "Denmark", "type": "city"},
+    "RKE":    {"lat":  55.6416, "lon":  12.0803, "name": "Roskilde", "country": "Denmark", "type": "city"},
+    "RND":    {"lat":  55.6870, "lon":  12.5910, "name": "Rønne (Bornholm)", "country": "Denmark", "type": "port"},
+    "AJA":    {"lat":  41.9260, "lon":   8.7367, "name": "Ajaccio (Corsica)", "country": "France", "type": "port"},
+    "ANE":    {"lat":  47.4784, "lon":  -0.5632, "name": "Angers", "country": "France", "type": "city"},
+    "AVN":    {"lat":  43.9493, "lon":   4.8055, "name": "Avignon", "country": "France", "type": "city"},
+    "BES":    {"lat":  48.3904, "lon":  -4.4861, "name": "Brest", "country": "France", "type": "city"},
+    "BIA":    {"lat":  42.7931, "lon":   9.4694, "name": "Bastia (Corsica)", "country": "France", "type": "port"},
+    "CER":    {"lat":  49.6394, "lon":  -1.6253, "name": "Cherbourg-en-Cotentin", "country": "France", "type": "port"},
+    "CFE":    {"lat":  45.7772, "lon":   3.0870, "name": "Clermont-Ferrand", "country": "France", "type": "city"},
+    "CQF":    {"lat":  50.9513, "lon":   1.8587, "name": "Calais", "country": "France", "type": "port"},
+    "ENC":    {"lat":  48.6921, "lon":   6.1844, "name": "Nancy", "country": "France", "type": "city"},
+    "ETZ":    {"lat":  49.1193, "lon":   6.1757, "name": "Metz", "country": "France", "type": "city"},
+    "GNB":    {"lat":  45.1885, "lon":   5.7245, "name": "Grenoble", "country": "France", "type": "city"},
+    "LRT":    {"lat":  47.6600, "lon":  -2.7600, "name": "Lorient", "country": "France", "type": "port"},
+    "MLH":    {"lat":  47.7508, "lon":   7.3359, "name": "Mulhouse", "country": "France", "type": "city"},
+    "NCE":    {"lat":  43.7102, "lon":   7.2620, "name": "Nice", "country": "France", "type": "city"},
+    "ORE":    {"lat":  47.9029, "lon":  -1.9090, "name": "Orléans", "country": "France", "type": "city"},
+    "PGF":    {"lat":  42.6887, "lon":   2.8948, "name": "Perpignan", "country": "France", "type": "city"},
+    "PUF":    {"lat":  43.2951, "lon":  -0.3708, "name": "Pau", "country": "France", "type": "city"},
+    "SEB":    {"lat":  45.4397, "lon":   4.3872, "name": "Saint-Étienne", "country": "France", "type": "city"},
+    "TLN":    {"lat":  43.1242, "lon":   5.9280, "name": "Toulon", "country": "France", "type": "city"},
+    "TUF":    {"lat":  47.3948, "lon":   0.7039, "name": "Tours", "country": "France", "type": "city"},
+    "AAH":    {"lat":  50.7753, "lon":   6.0839, "name": "Aachen", "country": "Germany", "type": "city"},
+    "BNJ":    {"lat":  50.7374, "lon":   7.0982, "name": "Bonn", "country": "Germany", "type": "city"},
+    "BOT":    {"lat":  51.5233, "lon":   6.9235, "name": "Bottrop", "country": "Germany", "type": "city"},
+    "BSW":    {"lat":  52.2689, "lon":  10.5268, "name": "Braunschweig", "country": "Germany", "type": "city"},
+    "CHM":    {"lat":  50.8278, "lon":  12.9214, "name": "Chemnitz", "country": "Germany", "type": "city"},
+    "DAR":    {"lat":  49.8728, "lon":   8.6512, "name": "Darmstadt", "country": "Germany", "type": "city"},
+    "DTM":    {"lat":  51.5136, "lon":   7.4653, "name": "Dortmund", "country": "Germany", "type": "city"},
+    "ERF":    {"lat":  50.9787, "lon":  11.0328, "name": "Erfurt", "country": "Germany", "type": "city"},
+    "ESS":    {"lat":  51.4556, "lon":   7.0116, "name": "Essen", "country": "Germany", "type": "city"},
+    "FRB":    {"lat":  47.9990, "lon":   7.8421, "name": "Freiburg", "country": "Germany", "type": "city"},
+    "GÖT":    {"lat":  51.5328, "lon":   9.9352, "name": "Göttingen", "country": "Germany", "type": "city"},
+    "HD":    {"lat":  49.3988, "lon":   8.6724, "name": "Heidelberg", "country": "Germany", "type": "city"},
+    "ING":    {"lat":  48.7653, "lon":  11.4238, "name": "Ingolstadt", "country": "Germany", "type": "city"},
+    "KAS":    {"lat":  51.3127, "lon":   9.4797, "name": "Kassel", "country": "Germany", "type": "city"},
+    "KEL":    {"lat":  54.3233, "lon":  10.1228, "name": "Kiel", "country": "Germany", "type": "port"},
+    "KOB":    {"lat":  50.3569, "lon":   7.5884, "name": "Koblenz", "country": "Germany", "type": "city"},
+    "LBC":    {"lat":  53.8655, "lon":  10.6866, "name": "Lübeck", "country": "Germany", "type": "port"},
+    "MAG":    {"lat":  52.1205, "lon":  11.6276, "name": "Magdeburg", "country": "Germany", "type": "city"},
+    "MAI":    {"lat":  50.0000, "lon":   8.2711, "name": "Mainz", "country": "Germany", "type": "city"},
+    "NEU":    {"lat":  51.1933, "lon":   6.6853, "name": "Neuss", "country": "Germany", "type": "city"},
+    "OBH":    {"lat":  51.4960, "lon":   6.8667, "name": "Oberhausen", "country": "Germany", "type": "city"},
+    "PAD":    {"lat":  51.7189, "lon":   8.7575, "name": "Paderborn", "country": "Germany", "type": "city"},
+    "PDM":    {"lat":  52.3906, "lon":  13.0645, "name": "Potsdam", "country": "Germany", "type": "city"},
+    "REB":    {"lat":  49.0134, "lon":  12.1016, "name": "Regensburg", "country": "Germany", "type": "city"},
+    "ROS":    {"lat":  54.0887, "lon":  12.1361, "name": "Rostock", "country": "Germany", "type": "port"},
+    "SCB":    {"lat":  49.2330, "lon":   6.9975, "name": "Saarbrücken", "country": "Germany", "type": "city"},
+    "TRI":    {"lat":  49.7596, "lon":   6.6441, "name": "Trier", "country": "Germany", "type": "city"},
+    "ULM":    {"lat":  48.4011, "lon":   9.9876, "name": "Ulm", "country": "Germany", "type": "city"},
+    "WIB":    {"lat":  50.0782, "lon":   8.2398, "name": "Wiesbaden", "country": "Germany", "type": "city"},
+    "WLK":    {"lat":  49.9167, "lon":   6.7500, "name": "Wittlich", "country": "Germany", "type": "city"},
+    "WOB":    {"lat":  52.4227, "lon":  10.7865, "name": "Wolfsburg", "country": "Germany", "type": "city"},
+    "WZB":    {"lat":  49.7913, "lon":   9.9534, "name": "Würzburg", "country": "Germany", "type": "city"},
+    
+    # === 邮编格式经停点（自动扩展）===
+    # --- France ---
+    "FR75000": {"lat": 48.8566, "lon": 2.3522, "name": "Paris (FR75000)", "country": "France", "type": "city"},
+    "FR13000": {"lat": 43.2965, "lon": 5.3698, "name": "Marseille (FR13000)", "country": "France", "type": "port"},
+    "FR69000": {"lat": 45.7640, "lon": 4.8357, "name": "Lyon (FR69000)", "country": "France", "type": "city"},
+    "FR31000": {"lat": 43.6047, "lon": 1.4442, "name": "Toulouse (FR31000)", "country": "France", "type": "city"},
+    "FR33000": {"lat": 44.8378, "lon": -0.5792, "name": "Bordeaux (FR33000)", "country": "France", "type": "port"},
+    "FR44000": {"lat": 47.2184, "lon": -1.5536, "name": "Nantes (FR44000)", "country": "France", "type": "port"},
+    "FR59000": {"lat": 50.6292, "lon": 3.0573, "name": "Lille (FR59000)", "country": "France", "type": "city"},
+    "FR67000": {"lat": 48.5734, "lon": 7.7521, "name": "Strasbourg (FR67000)", "country": "France", "type": "inland_port"},
+    "FR76600": {"lat": 49.4938, "lon": 0.1077, "name": "Le Havre (FR76600)", "country": "France", "type": "port"},
+    "FR68100": {"lat": 47.7508, "lon": 7.3359, "name": "Mulhouse (FR68100)", "country": "France", "type": "city"},
+    # --- Germany ---
+    "DE10115": {"lat": 52.5200, "lon": 13.4050, "name": "Berlin (DE10115)", "country": "Germany", "type": "city"},
+    "DE20095": {"lat": 53.5511, "lon": 9.9937, "name": "Hamburg (DE20095)", "country": "Germany", "type": "port"},
+    "DE80331": {"lat": 48.1351, "lon": 11.5820, "name": "Munich (DE80331)", "country": "Germany", "type": "city"},
+    "DE50667": {"lat": 50.9375, "lon": 6.9603, "name": "Cologne (DE50667)", "country": "Germany", "type": "city"},
+    "DE60311": {"lat": 50.1109, "lon": 8.6821, "name": "Frankfurt (DE60311)", "country": "Germany", "type": "city"},
+    "DE70173": {"lat": 48.7758, "lon": 9.1829, "name": "Stuttgart (DE70173)", "country": "Germany", "type": "city"},
+    "DE40213": {"lat": 51.2277, "lon": 6.7735, "name": "Düsseldorf (DE40213)", "country": "Germany", "type": "city"},
+    "DE30159": {"lat": 52.3759, "lon": 9.7320, "name": "Hannover (DE30159)", "country": "Germany", "type": "city"},
+    "DE04103": {"lat": 51.3397, "lon": 12.3731, "name": "Leipzig (DE04103)", "country": "Germany", "type": "city"},
+    "DE28195": {"lat": 53.0793, "lon": 8.8017, "name": "Bremen (DE28195)", "country": "Germany", "type": "port"},
+    "DE47051": {"lat": 51.4344, "lon": 6.7624, "name": "Duisburg (DE47051)", "country": "Germany", "type": "inland_port"},
+    "DE68159": {"lat": 49.4875, "lon": 8.4660, "name": "Mannheim (DE68159)", "country": "Germany", "type": "inland_port"},
+    # --- Belgium ---
+    "BE1000": {"lat": 50.8503, "lon": 4.3517, "name": "Brussels (BE1000)", "country": "Belgium", "type": "city"},
+    "BE9000": {"lat": 51.0543, "lon": 3.7174, "name": "Ghent (BE9000)", "country": "Belgium", "type": "port"},
+    "BE8000": {"lat": 51.2093, "lon": 3.2247, "name": "Bruges (BE8000)", "country": "Belgium", "type": "port"},
+    "BE4000": {"lat": 50.6326, "lon": 5.5797, "name": "Liège (BE4000)", "country": "Belgium", "type": "city"},
+    "BE3000": {"lat": 50.8798, "lon": 4.7005, "name": "Leuven (BE3000)", "country": "Belgium", "type": "city"},
+    # --- Netherlands ---
+    "NL1012": {"lat": 52.3676, "lon": 4.9041, "name": "Amsterdam (NL1012)", "country": "Netherlands", "type": "city"},
+    "NL2511": {"lat": 52.0705, "lon": 4.3007, "name": "The Hague (NL2511)", "country": "Netherlands", "type": "city"},
+    "NL5611": {"lat": 51.4416, "lon": 5.4697, "name": "Eindhoven (NL5611)", "country": "Netherlands", "type": "city"},
+    "NL3511": {"lat": 52.0907, "lon": 5.1214, "name": "Utrecht (NL3511)", "country": "Netherlands", "type": "city"},
+    "NL6211": {"lat": 50.8514, "lon": 5.6910, "name": "Maastricht (NL6211)", "country": "Netherlands", "type": "city"},
+    # --- Italy ---
+    "IT00100": {"lat": 41.9028, "lon": 12.4964, "name": "Rome (IT00100)", "country": "Italy", "type": "city"},
+    "IT20121": {"lat": 45.4642, "lon": 9.1900, "name": "Milan (IT20121)", "country": "Italy", "type": "city"},
+    "IT16100": {"lat": 44.4056, "lon": 8.9463, "name": "Genoa (IT16100)", "country": "Italy", "type": "port"},
+    "IT40100": {"lat": 44.4949, "lon": 11.3426, "name": "Bologna (IT40100)", "country": "Italy", "type": "city"},
+    "IT10100": {"lat": 45.0703, "lon": 7.6869, "name": "Turin (IT10100)", "country": "Italy", "type": "city"},
+    "IT80100": {"lat": 40.8518, "lon": 14.2681, "name": "Naples (IT80100)", "country": "Italy", "type": "port"},
+    # --- Spain ---
+    "ES28001": {"lat": 40.4168, "lon": -3.7038, "name": "Madrid (ES28001)", "country": "Spain", "type": "city"},
+    "ES08001": {"lat": 41.3874, "lon": 2.1686, "name": "Barcelona (ES08001)", "country": "Spain", "type": "port"},
+    "ES46001": {"lat": 39.4699, "lon": -0.3763, "name": "Valencia (ES46001)", "country": "Spain", "type": "port"},
+    "ES48001": {"lat": 43.2630, "lon": -2.9350, "name": "Bilbao (ES48001)", "country": "Spain", "type": "port"},
+    "ES41001": {"lat": 37.3891, "lon": -5.9845, "name": "Seville (ES41001)", "country": "Spain", "type": "city"},
+    "ES50001": {"lat": 41.6561, "lon": -0.8773, "name": "Zaragoza (ES50001)", "country": "Spain", "type": "city"},
+    # --- Switzerland ---
+    "CH8000": {"lat": 47.3769, "lon": 8.5417, "name": "Zurich (CH8000)", "country": "Switzerland", "type": "city"},
+    "CH1200": {"lat": 46.2044, "lon": 6.1432, "name": "Geneva (CH1200)", "country": "Switzerland", "type": "city"},
+    "CH4000": {"lat": 47.5584, "lon": 7.5733, "name": "Basel (CH4000)", "country": "Switzerland", "type": "inland_port"},
+    # --- Poland ---
+    "PL00000": {"lat": 52.2297, "lon": 21.0122, "name": "Warsaw (PL00000)", "country": "Poland", "type": "city"},
+    "PL80000": {"lat": 54.3520, "lon": 18.6466, "name": "Gdansk (PL80000)", "country": "Poland", "type": "port"},
+    "PL30000": {"lat": 50.0647, "lon": 19.9450, "name": "Krakow (PL30000)", "country": "Poland", "type": "city"},
 }
-
 OSRM_BASE = "https://router.project-osrm.org/route/v1/driving"
 OSRM_TIMEOUT = 15
 
@@ -201,16 +330,26 @@ def _ensure_node_in_db(code):
             session.add(node)
             session.commit()
             return lat, lon, name
-        return None, None, None
+        # 地理编码失败→存占位节点（坐标归零，后续可手动更新），确保未来不再重复查
+        logger.info(f"Geocode failed for {code}, saving placeholder node for future caching")
+        node = RouteNode(
+            code=code, lat=0.0, lon=0.0,
+            display_name=code, country="",
+            node_type="unknown",
+            created_at=datetime.utcnow(), updated_at=datetime.utcnow()
+        )
+        session.add(node)
+        session.commit()
+        return None, None, code
     finally:
         session.close()
 
 
 def _geocode_code(code):
-    """通过 Nominatim 地理编码查询地点坐标"""
+    """通过 Nominatim 地理编码查询地点坐标（10s超时+重试+2字母+邮编降级）"""
     try:
         from geopy.geocoders import Nominatim
-        geolocator = Nominatim(user_agent="QuotationSystem/1.0")
+        geolocator = Nominatim(user_agent="QuotationSystem/1.0", timeout=10)
         time.sleep(1.1)
         location = geolocator.geocode(code)
         if location:
@@ -218,6 +357,31 @@ def _geocode_code(code):
         location = geolocator.geocode(f"{code}, Europe")
         if location:
             return location.latitude, location.longitude, location.address
+        # FR59650 / BE2030 / DE12345 → 通用"2字母+邮编"降级
+        # 欧洲国家简写→全名映射（ISO 3166-1 alpha-2）
+        _EU_POSTAL_COUNTRIES = {
+            "FR": "France", "BE": "Belgium", "NL": "Netherlands",
+            "DE": "Germany", "DK": "Denmark", "IT": "Italy",
+            "ES": "Spain", "PT": "Portugal", "AT": "Austria",
+            "CH": "Switzerland", "SE": "Sweden", "NO": "Norway",
+            "FI": "Finland", "PL": "Poland", "CZ": "Czech Republic",
+            "SK": "Slovakia", "HU": "Hungary", "RO": "Romania",
+            "BG": "Bulgaria", "GR": "Greece", "HR": "Croatia",
+            "SI": "Slovenia", "LT": "Lithuania", "LV": "Latvia",
+            "EE": "Estonia", "IE": "Ireland", "GB": "United Kingdom",
+            "LU": "Luxembourg", "MT": "Malta", "CY": "Cyprus",
+            "LI": "Liechtenstein", "MC": "Monaco", "SM": "San Marino",
+        }
+        m = re.match(r'^([A-Z]{2})(\d+)$', code.upper())
+        if m:
+            country_code, bare_code = m.group(1), m.group(2)
+            country_name = _EU_POSTAL_COUNTRIES.get(country_code)
+            if country_name:
+                location = geolocator.geocode(f"{bare_code}, {country_name}")
+                if location:
+                    return location.latitude, location.longitude, location.address
+            else:
+                logger.info(f"Postal code prefix {country_code} not in EU map for {code}")
     except Exception as e:
         logger.warning(f"Geocode failed for {code}: {e}")
     return None, None, None
@@ -324,7 +488,9 @@ def _get_segment_distance(from_code, to_code):
     lat2, lon2, name2 = _ensure_node_in_db(to_code)
     if lat1 is None or lat2 is None:
         logger.warning(f"Cannot get coords for {from_code}/{to_code}, fallback geodesic")
-        return _geodesic_fallback(from_code, to_code, lat1, lat2, lon1, lon2)
+        dist, dur, method = _geodesic_fallback(from_code, to_code, lat1, lat2, lon1, lon2)
+        _store_edge(from_code, to_code, dist, method="geodesic_fallback")
+        return dist, dur, method
 
     # 3) OSRM 实算
     dist_km, dur_min = _osrm_distance(lat1, lon1, lat2, lon2)
@@ -343,7 +509,7 @@ def _geodesic_fallback(from_code, to_code, lat1, lat2, lon1, lon2):
     """回退：geodesic 直线距离 * 1.35 系数"""
     try:
         from geopy.distance import geodesic
-        if lat1 is not None and lat2 is not None:
+        if lat1 is not None and lat2 is not None and not (lat1 == 0.0 and lon1 == 0.0) and not (lat2 == 0.0 and lon2 == 0.0):
             d = geodesic((lat1, lon1), (lat2, lon2)).kilometers * 1.35
             return round(d, 1), None, "geodesic*1.35"
     except Exception:

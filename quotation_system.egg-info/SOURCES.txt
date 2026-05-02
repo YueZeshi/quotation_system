@@ -1,0 +1,7 @@
+README.md
+pyproject.toml
+quotation_system.egg-info/PKG-INFO
+quotation_system.egg-info/SOURCES.txt
+quotation_system.egg-info/dependency_links.txt
+quotation_system.egg-info/requires.txt
+quotation_system.egg-info/top_level.txt

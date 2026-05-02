@@ -19,6 +19,7 @@ import json
 from datetime import date, datetime
 
 from config import LLM_MODEL
+from ocr_utils import ocr_image
 from database import (
     create_tables, get_session, add_quotation,
     query_all_quotations, query_by_customer, query_by_route,
@@ -30,7 +31,7 @@ from database import (
     Quotation, Route, Customer, Supplier,
     QuotationBackup, RouteBackup, CustomerBackup, SupplierBackup,
 )
-from route_engine import parse_route, estimate_distance_only
+from route_engine import parse_route, estimate_distance_only, EUROPEAN_HUBS
 from llm_extractor import extract_quotation
 import memory_store
 from database import get_fewshot_examples
@@ -39,6 +40,31 @@ from analytics import (
     customer_summary, supplier_stats, distance_price_ratio,
 )
 from i18n import t, t_list, LANGUAGES
+from streamlit_folium import st_folium
+from network_map import get_map_obj, get_route_map_obj
+
+# ---- 缓存：路线地图生成（folium 很重，避免每次 rerun 重建） ----
+@st.cache_resource(ttl=600, show_spinner=False)
+def _render_route_map(points_tuple, segments_tuple, pn_dict_str, route_code):
+    """缓存版 get_route_map_obj，参数需可哈希"""
+    from network_map import get_route_map_obj
+    points = list(points_tuple)
+    segments = [dict(s) for s in segments_tuple] if segments_tuple else []
+    pn_dict = json.loads(pn_dict_str) if pn_dict_str else {}
+    return get_route_map_obj(points, segments, pn_dict, route_code)
+
+
+def _show_route_map(points, segments, pn_dict, route_code, height=400):
+    """统一入口：传入列表/字典，内部转成可哈希形式后调用缓存"""
+    import json
+    pts = tuple(points)
+    segs = tuple(tuple(sorted(s.items())) for s in (segments or []))
+    pns = json.dumps(pn_dict, ensure_ascii=False, default=str) if pn_dict else ""
+    try:
+        m = _render_route_map(pts, segs, pns, route_code or "")
+        st_folium(m, height=height, use_container_width=True)
+    except Exception as e:
+        st.caption(f"⚠️ 地图加载失败: {e}")
 
 
 # ===================== 页面配置 =====================
@@ -95,14 +121,28 @@ def render_quote_detail(q, session):
 st.title(t("app_title"))
 st.caption(t("llm_db_info", model=LLM_MODEL))
 
-tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
+# 路线解析 Tab 默认隐藏（sidebar 开关控制，用 session_state 跨执行同步）
+if "show_route_parser" not in st.session_state:
+    st.session_state["show_route_parser"] = False
+_show_route_parser = st.session_state["show_route_parser"]
+
+_tab_names = [
     t("tab_smart_input"),
     t("tab_manual_input"),
     t("tab_records"),
-    t("tab_route_parse"),
+]
+if _show_route_parser:
+    _tab_names.append(t("tab_route_parse"))
+_tab_names += [
     t("tab_analytics"),
     t("tab_data_mgmt"),
-])
+    "🗺️ Network Map",
+]
+
+if _show_route_parser:
+    tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs(_tab_names)
+else:
+    tab1, tab2, tab3, tab5, tab6, tab7 = st.tabs(_tab_names)
 
 
 # ===================== Tab 1: 智能录入 =====================
@@ -112,13 +152,40 @@ with tab1:
     col_left, col_right = st.columns([3, 2])
 
     with col_left:
+        # OCR 图片上传
+        ocr_img = st.file_uploader(
+            "📷 上传截图 (OCR识别文字)",
+            type=["png", "jpg", "jpeg", "bmp", "webp"],
+            key="tab1_ocr_img",
+            help="上传路线/报价截图，OCR自动识别文字填入下方文本框"
+        )
+        if ocr_img is not None:
+            ocr_key = f"ocr_text_{ocr_img.name}_{ocr_img.size}"
+            if ocr_key not in st.session_state:
+                from PIL import Image
+                try:
+                    img = Image.open(ocr_img)
+                    ocr_result = ocr_image(img)
+                    st.session_state[ocr_key] = ocr_result.get("text", "") if ocr_result else ""
+                except Exception as ocr_err:
+                    st.session_state[ocr_key] = f"[OCR失败: {ocr_err}]"
+            ocr_text = st.session_state[ocr_key]
+            with st.expander("📝 OCR识别结果 (点击展开查看/编辑)", expanded=True):
+                ocr_edited = st.text_area("OCR文字", value=ocr_text, height=120, key="ocr_edit")
+        else:
+            ocr_edited = ""
+
         text_input = st.text_area(
             t("paste_text_placeholder"),
             placeholder=t("smart_input_example"),
             height=200,
+            value=ocr_edited if ocr_edited else None,
         )
 
-        if st.button(t("smart_extract"), type="primary", disabled=not text_input.strip()):
+        if st.button(t("smart_extract"), type="primary"):
+            if not text_input.strip():
+                st.warning(t("input_empty"))
+                st.stop()
             with st.spinner(t("extracting_with_llm")):
                 # 从数据库获取历史修正作为 few-shot 示例（空库时返回 []）
                 sess_fs = get_session()
@@ -187,6 +254,19 @@ with tab1:
                         st.write(t("total_distance_display", km=r.get('total_distance_km', 'N/A'), method=r.get('distance_method', '')))
                         st.write(t("circular_display", icon='✅' if r.get('is_circular') else '❌'))
                         st.json(r.get("place_names", {}))
+                        # 路线迷你地图
+                        if "points" in r and len(r["points"]) >= 2:
+                            try:
+                                points = r["points"]
+                                segments = r.get("segments", [])
+                                pn_list = r.get("place_names", [])
+                                if isinstance(pn_list, list) and len(pn_list) == len(points):
+                                    pn_dict = dict(zip(points, pn_list))
+                                else:
+                                    pn_dict = {}
+                                _show_route_map(points, segments, pn_dict, r.get("route_code", ""), height=400)
+                            except Exception as map_err:
+                                st.caption(f"⚠️ 地图加载失败: {map_err}")
                         st.session_state["extracted_route"] = r
 
             # ===== 保存处理 =====
@@ -268,20 +348,40 @@ with tab2:
 
         route_input = st.text_input(t("route_code"), placeholder="ROT--BE2030--FR95500--ROT", key="man_route")
         if route_input and len(route_input) >= 8:
-            # 仅在路线代码变化且足够长时才调API，避免每按键一次就卡死
             if st.session_state.get("man_last_route") != route_input:
                 st.session_state["man_last_route"] = route_input
                 with st.spinner("..."):
-                    _, dist_info = estimate_distance_only(route_input)
-                if _:
-                    st.info(t("estimated_distance", km=_, info=dist_info))
-                    st.session_state["man_route_km"] = _
+                    r = parse_route(route_input)
+                if "error" not in r:
+                    km = r.get("total_distance_km")
+                    info = r.get("distance_method", "")
+                    st.info(t("estimated_distance", km=km, info=info))
+                    st.session_state["man_route_km"] = km
+                    st.session_state["man_route_data"] = r
                 else:
-                    st.warning(f"⚠️ {dist_info}")
+                    st.warning(f"⚠️ {r['error']}")
                     st.session_state["man_route_km"] = None
+                    st.session_state["man_route_data"] = None
+            # 路线迷你地图
+            route_data = st.session_state.get("man_route_data")
+            if route_data and "points" in route_data and len(route_data["points"]) >= 2:
+                show_map = st.checkbox("🗺️ 显示路线地图", key="man_show_map", value=False)
+                if show_map:
+                    try:
+                        points = route_data["points"]
+                        segments = route_data.get("segments", [])
+                        pn_list = route_data.get("place_names", [])
+                        if isinstance(pn_list, list) and len(pn_list) == len(points):
+                            pn_dict = dict(zip(points, pn_list))
+                        else:
+                            pn_dict = {}
+                        _show_route_map(points, segments, pn_dict, route_data.get("route_code", ""), height=350)
+                    except Exception as map_err:
+                        st.caption(f"⚠️ 地图加载失败: {map_err}")
         else:
             st.session_state["man_route_km"] = None
             st.session_state["man_last_route"] = ""
+            st.session_state["man_route_data"] = None
 
     with col_form2:
         supplier_options = [t("new_option")] + [s.name for s in list_suppliers(get_session())]
@@ -411,8 +511,68 @@ with tab3:
 
 
 # ===================== Tab 4: 路线解析器 =====================
-with tab4:
+if _show_route_parser:
+ with tab4:
     st.subheader(t("route_parser"))
+
+    # 图片上传 OCR 识别
+    uploaded_img = st.file_uploader("📷 上传路线截图 (OCR自动识别)", type=["png", "jpg", "jpeg", "bmp", "webp"], key="tab4_ocr_img")
+    if uploaded_img is not None:
+        from image_route_parser import parse_route_from_image
+        from PIL import Image as PIL_Image
+        st.image(uploaded_img, caption="已上传图片", width=400)
+        if st.button("🔍 OCR识别并解析路线", key="tab4_ocr_btn", type="secondary"):
+            with st.spinner("🔄 OCR识别中..."):
+                result = parse_route_from_image(uploaded_img)
+            if "error" in result:
+                st.error(result["error"])
+                if result.get("ocr_raw_text"):
+                    with st.expander("OCR 原始文本"):
+                        st.code(result["ocr_raw_text"])
+                        st.code(result.get("ocr_sorted_text", ""))
+                        st.code(result.get("ocr_route_text", ""))
+            else:
+                st.success(f"✅ 识别到路线: **{result.get('ocr_route_text', '')}**")
+                with st.expander("OCR 原始识别结果"):
+                    st.code(f"原始文本: {result['ocr_raw_text']}\n排序合并: {result.get('ocr_sorted_text', '')}\n提取路线: {result.get('ocr_route_text', '')}")
+                # 显示解析结果
+                col_a, col_b, col_c = st.columns(3)
+                with col_a:
+                    st.metric("🚗 陆运总距离", f"{result.get('total_distance_km', 'N/A')} km")
+                with col_b:
+                    st.metric("📦 段数", len(result.get("segments", [])))
+                with col_c:
+                    st.metric("🔄 环形", "✅" if result.get("is_circular") else "❌")
+
+                st.subheader("📏 分段距离")
+                seg_data = []
+                for seg in result.get("segments", []):
+                    seg_data.append({
+                        t("origin_col"): seg["from"],
+                        t("dest_col"): seg["to"],
+                        t("road_est_col"): seg.get("distance_km", "N/A"),
+                    })
+                st.dataframe(pd.DataFrame(seg_data), use_container_width=True, hide_index=True)
+
+                st.subheader("📍 地点识别")
+                st.json(result.get("place_names", {}))
+
+                # 迷你地图
+                if "points" in result and len(result["points"]) >= 2:
+                    try:
+                        points = result["points"]
+                        segments = result.get("segments", [])
+                        pn_list = result.get("place_names", [])
+                        if isinstance(pn_list, list) and len(pn_list) == len(points):
+                            pn_dict = dict(zip(points, pn_list))
+                        else:
+                            pn_dict = {}
+                        _show_route_map(points, segments, pn_dict, result.get("route_code", ""), height=400)
+                    except Exception as map_err:
+                        st.caption(f"⚠️ 地图加载失败: {map_err}")
+
+    st.divider()
+    st.caption("或手动输入路线代码:")
 
     test_route = st.text_input(
         t("route_string_input"),
@@ -442,13 +602,26 @@ with tab4:
                 seg_data.append({
                     t("origin_col"): seg["from"],
                     t("dest_col"): seg["to"],
-                    t("straight_line_col"): seg["km"],
-                    t("road_est_col"): seg["km_road_estimated"],
+                    t("road_est_col"): seg.get("distance_km", "N/A"),
                 })
             st.dataframe(pd.DataFrame(seg_data), use_container_width=True, hide_index=True)
 
             st.subheader(t("location_recognition"))
             st.json(result.get("place_names", {}))
+
+            # 路线迷你地图
+            if "points" in result and len(result["points"]) >= 2:
+                try:
+                    points = result["points"]
+                    segments = result.get("segments", [])
+                    pn_list = result.get("place_names", [])
+                    if isinstance(pn_list, list) and len(pn_list) == len(points):
+                        pn_dict = dict(zip(points, pn_list))
+                    else:
+                        pn_dict = {}
+                    _show_route_map(points, segments, pn_dict, result.get("route_code", ""), height=400)
+                except Exception as map_err:
+                    st.caption(f"⚠️ 地图加载失败: {map_err}")
 
 
 # ===================== Tab 5: 数据分析 =====================
@@ -823,6 +996,170 @@ with tab6:
         session_mgr.close()
 
 
+# ===================== Tab 7: 网络地图 =====================
+with tab7:
+    # ---- 🔍 路线数据库检索 ----
+    with st.expander("🔍 检索已有路线数据库", expanded=False):
+        search_route_code = st.text_input("输入路线代码搜索（支持模糊）", placeholder="ROT--FRA 或部分代码", key="tab7_search")
+        col_s1, col_s2 = st.columns([3,1])
+        with col_s1:
+            if st.button("🔎 搜索路线", key="tab7_search_btn", use_container_width=True):
+                sess = get_session()
+                try:
+                    q = sess.query(Route)
+                    if search_route_code:
+                        q = q.filter(Route.route_code.ilike(f"%{search_route_code}%"))
+                    routes = q.order_by(Route.route_code).limit(50).all()
+                    tab7_routes = []
+                    for r2 in routes:
+                        stops = r2.stops_json if r2.stops_json else []
+                        pn = r2.place_names_json if r2.place_names_json else {}
+                        tab7_routes.append({
+                            "code": r2.route_code, "origin": r2.origin, "dest": r2.destination,
+                            "stops": stops, "place_names": pn
+                        })
+                    st.session_state["tab7_routes"] = tab7_routes
+                finally:
+                    sess.close()
+                if not st.session_state["tab7_routes"]:
+                    st.info("未找到匹配路线")
+        with col_s2:
+            if st.button("🗑️ 清空", key="tab7_clear_btn", use_container_width=True):
+                st.session_state.pop("tab7_routes", None)
+                st.rerun()
+        
+        if st.session_state.get("tab7_routes"):
+            route_labels = [f"{r['code']}  ({r['origin']}→{r['dest']})" for r in st.session_state["tab7_routes"]]
+            sel_idx = st.selectbox("选择路线查看地图", range(len(route_labels)), 
+                                   format_func=lambda i: route_labels[i], key="tab7_route_sel")
+            selected_route = st.session_state["tab7_routes"][sel_idx]
+            st.caption(f"途经 {len(selected_route['stops'])} 个站点")
+            st.json(selected_route["place_names"])
+            if len(selected_route["stops"]) >= 2:
+                try:
+                    codes = selected_route["stops"]
+                    pn = selected_route["place_names"]
+                    # 用 parse_route 获取 segments
+                    route_str = "--".join(codes)
+                    parsed = parse_route(route_str)
+                    segments = parsed.get("segments", [])
+                    if not isinstance(pn, dict):
+                        pn = {}
+                    _show_route_map(codes, segments, pn, selected_route["code"], height=400)
+                except Exception as map_err:
+                    st.caption(f"⚠️ 地图加载失败: {map_err}")
+
+    # ---- 现有网络地图 ----
+    st.subheader("🗺️ 欧洲运输网络可视化")
+    
+    # 构造城市选择选项： "ROT - Rotterdam (port, Netherlands)" 格式
+    hub_options = {f"{code} - {info['name']} ({info.get('type','')}, {info.get('country','')})": code
+                   for code, info in sorted(EUROPEAN_HUBS.items(), key=lambda x: x[1]['name'])}
+    
+    # 用 session_state 记忆选择
+    if "selected_hubs" not in st.session_state:
+        st.session_state["selected_hubs"] = []
+    
+    selected_labels = st.multiselect(
+        "🏙️ 选择要显示的城市",
+        options=list(hub_options.keys()),
+        default=st.session_state["selected_hubs"],
+        placeholder="点击选择城市（空则不显示地图）...",
+    )
+    st.session_state["selected_hubs"] = selected_labels
+    
+    selected_codes = [hub_options[lab] for lab in selected_labels] if selected_labels else []
+    
+    # 统计信息
+    n_selected = len(selected_codes)
+    if n_selected == 0:
+        st.caption("💡 请在上方选择城市以显示地图")
+    else:
+        st.caption(f"已选择 {n_selected} 个枢纽")
+    
+    col1, col2 = st.columns([3, 1])
+    
+    with col2:
+        st.markdown("""
+        ### 🏭 图例
+        - 🔴 **Mega Hub** (核心枢纽)
+        - 🔵 **Port** (港口)
+        - 🟢 **Airport** (机场)
+        - 🟠 **City** (城市)
+        
+        ### 📏 路线着色
+        - 🟢 短距
+        - 🟡 中距
+        - 🔴 长距
+        
+        *点击节点查看详细信息*
+        """)
+        
+        # 静态图切换开关
+        use_static = st.checkbox("🖼️ 使用静态地图(快速加载)", value=False)
+        # 快速筛选按钮
+        st.markdown("##### ⚡ 快速选择")
+        col_q1, col_q2 = st.columns(2)
+        with col_q1:
+            if st.button("🇳🇱 荷比卢", use_container_width=True):
+                st.session_state["selected_hubs"] = [k for k, v in hub_options.items() 
+                    if v in ("ROT","ANR","AMS","BRU","LGG","ZEE")][:6]
+                st.rerun()
+        with col_q2:
+            if st.button("🇩🇪 德国", use_container_width=True):
+                st.session_state["selected_hubs"] = [k for k, v in hub_options.items()
+                    if v in ("FRA","HAM","BRE","DUI","MUC","CGN","DUS","HAJ","LEJ","NUE","STR","BER","KSC","MHG","DRE","FMO")][:16]
+                st.rerun()
+        col_q3, col_q4 = st.columns(2)
+        with col_q3:
+            if st.button("🇫🇷 法国", use_container_width=True):
+                st.session_state["selected_hubs"] = [k for k, v in hub_options.items()
+                    if v in ("CDG","LEH","MRS","LYS","LIL","BOD","TLS","NTE","SXB","DIJ","RHE","MPL","URO")][:13]
+                st.rerun()
+        with col_q4:
+            if st.button("🇬🇧 英国", use_container_width=True):
+                st.session_state["selected_hubs"] = [k for k, v in hub_options.items()
+                    if v in ("FEL","SOU","LHR","LIV","BHX","MAN")][:6]
+                st.rerun()
+        col_q5, col_q6 = st.columns(2)
+        with col_q5:
+            if st.button("🇮🇹 意大利", use_container_width=True):
+                st.session_state["selected_hubs"] = [k for k, v in hub_options.items()
+                    if v in ("GOA","TRS","MIL","ROM","VCE","NAP","BRI","TRN","BLQ","FLR","VRN","PAD","PMO","CTA")][:14]
+                st.rerun()
+        with col_q6:
+            if st.button("🇪🇸 西班牙/葡萄牙", use_container_width=True):
+                st.session_state["selected_hubs"] = [k for k, v in hub_options.items()
+                    if v in ("BCN","VLC","ALG","MAD","LIS","OPO","BIO","ZAZ","SVQ")][:9]
+                st.rerun()
+        if st.button("🔄 清空选择", use_container_width=True):
+            st.session_state["selected_hubs"] = []
+            st.rerun()
+    
+    with col1:
+        if not selected_codes:
+            st.info("👆 请在上方选择城市后，地图将自动显示")
+        elif use_static:
+            st.image("static/europe_transport_network.png", 
+                     caption="97节点 × 4,656条OSRM路线 | 欧洲运输网络",
+                     use_container_width=True)
+        else:
+            st.caption("🔄 加载交互地图中... 请稍候")
+            from network_map import get_map_obj
+            m = get_map_obj(selected_codes)
+            st_folium(m, height=750, use_container_width=True)
+    
+    st.divider()
+    col3, col4, col5 = st.columns(3)
+    with col3:
+        total_nodes = len(selected_codes)
+        st.metric("🏙️ 显示节点", str(total_nodes) if total_nodes else "0")
+    with col4:
+        st.metric("🛤️ 数据来源", "OSRM (Open Source Routing Machine)")
+    with col5:
+        st.metric("📡 全量数据库", "97节点 / 4,656条路线")
+
+
 # ===================== 侧边栏信息 =====================
 with st.sidebar:
     # --- i18n: 语言选择器 ---
@@ -838,6 +1175,13 @@ with st.sidebar:
     if selected_lang != st.session_state.get("lang"):
         st.session_state.lang = selected_lang
         st.rerun()
+    st.divider()
+
+    # 路线解析 Tab 默认隐藏（sidebar 开关控制，通过 key 绑定 session_state）
+    st.checkbox(
+        t("show_route_parser", "🔧 显示路线解析器"), value=False, key="show_route_parser",
+        help="启用后可在独立 Tab 中上传路线截图进行 OCR 解析"
+    )
     st.divider()
 
     st.header(t("about"))

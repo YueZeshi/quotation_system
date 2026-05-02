@@ -1310,6 +1310,11 @@ TEXTS = {
         "en": "Show Count",
         "fr": "Afficher le Nombre",
     },
+    "input_empty": {
+        "zh": "⚠️ 请输入待提取的文本",
+        "en": "⚠️ Please enter the text to extract",
+        "fr": "⚠️ Veuillez entrer le texte à extraire",
+    },
     "smart_extract": {
         "zh": "🔍 提取询价信息",
         "en": "🔍 Extract Quote Info",

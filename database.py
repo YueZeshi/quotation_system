@@ -137,6 +137,34 @@ class QuotationBackup(Base):
     deleted_at = Column(DateTime, default=datetime.utcnow)
 
 
+class RouteNode(Base):
+    """路线节点（交通枢纽 / 城市 / 港口 / 机场）"""
+    __tablename__ = "route_nodes"
+    code = Column(String(50), primary_key=True)          # e.g. "ROT", "BE2030", "FR95500"
+    lat = Column(Float, nullable=False)
+    lon = Column(Float, nullable=False)
+    display_name = Column(String(500))
+    country = Column(String(100))
+    node_type = Column(String(50))                       # "port", "airport", "city", "terminal", "warehouse"
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class RouteEdge(Base):
+    """路线边（路段距离缓存）—— 构成欧洲运输网络图"""
+    __tablename__ = "route_edges"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    from_code = Column(String(50), nullable=False, index=True)
+    to_code = Column(String(50), nullable=False, index=True)
+    distance_km = Column(Float, nullable=False)
+    duration_min = Column(Float, nullable=True)           # 行车时间（分钟）
+    method = Column(String(50), default="osrm")           # "osrm", "geodesic", "manual"
+    source = Column(String(200))                          # API来源 / 数据来源
+    hit_count = Column(Integer, default=1)                # 被查询次数
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
 # ========== 建表 ==========
 
 def create_tables():
@@ -149,6 +177,15 @@ def create_tables():
         with engine.connect() as conn:
             conn.exec_driver_sql("ALTER TABLE quotations ADD COLUMN extracted_json TEXT")
             conn.commit()
+    # 迁移：route_edges 添加 duration_min 列（已有表时）
+    try:
+        edge_cols = [c['name'] for c in inspector.get_columns('route_edges')]
+        if 'duration_min' not in edge_cols:
+            with engine.connect() as conn:
+                conn.exec_driver_sql("ALTER TABLE route_edges ADD COLUMN duration_min Float")
+                conn.commit()
+    except Exception:
+        pass  # 表尚不存在则忽略
 
 
 # ========== CRUD ==========
